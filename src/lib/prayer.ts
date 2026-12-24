@@ -1,0 +1,94 @@
+import { CalculationMethod, CalculationParameters, Coordinates, PrayerTimes, Qibla, SunnahTimes } from "adhan";
+import type { Place } from "@/data/places";
+import { getJson } from "./fetch";
+
+export const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const;
+export type PrayerName = (typeof PRAYERS)[number];
+export type TimeName = PrayerName | "sunrise" | "imsak" | "midnight" | "lastThird";
+export interface PrayerDay { date: string; times: Record<TimeName, Date> }
+
+const API_KEYS: Record<TimeName, string> = {
+  fajr: "Fajr", sunrise: "Sunrise", dhuhr: "Dhuhr", asr: "Asr", maghrib: "Maghrib", isha: "Isha",
+  imsak: "Imsak", midnight: "Midnight", lastThird: "Lastthird",
+};
+interface ApiDay { timings: Record<string, string>; date: { gregorian: { date: string } } }
+
+/** Calendar date (YYYY-MM-DD) in a time zone, `offset` days from `now`. */
+export function dateIn(tz: string, now: Date, offset = 0): string {
+  const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + offset)).toISOString().slice(0, 10);
+}
+
+function params(method?: number): CalculationParameters {
+  switch (method) {
+    case 2: return CalculationMethod.NorthAmerica();
+    case 4: return CalculationMethod.UmmAlQura();
+    case 5: return CalculationMethod.Egyptian();
+    case 10: return CalculationMethod.Qatar();
+    case 12: return new CalculationParameters("Other", 12, 12);
+    case 13: return CalculationMethod.Turkey();
+    case 16: return CalculationMethod.Dubai();
+    case 17: case 20: return CalculationMethod.Singapore();
+    case 18: return new CalculationParameters("Other", 18, 18);
+    case 19: return new CalculationParameters("Other", 18, 17);
+    case 21: return new CalculationParameters("Other", 19, 17);
+    default: return CalculationMethod.MuslimWorldLeague();
+  }
+}
+
+/** On-device calculation, used when api.aladhan.com does not respond. */
+export function computeDay(place: Place, date: string): PrayerDay {
+  const [y, m, d] = date.split("-").map(Number);
+  const p = new PrayerTimes(new Coordinates(place.lat, place.lng), new Date(y, m - 1, d), params(place.method));
+  const night = new SunnahTimes(p);
+  return {
+    date,
+    times: {
+      fajr: p.fajr, sunrise: p.sunrise, dhuhr: p.dhuhr, asr: p.asr, maghrib: p.maghrib, isha: p.isha,
+      imsak: new Date(p.fajr.getTime() - 600000), midnight: night.middleOfTheNight, lastThird: night.lastThirdOfTheNight,
+    },
+  };
+}
+
+async function fetchMonth(place: Place, year: number, month: number): Promise<Map<string, PrayerDay>> {
+  const q = new URLSearchParams({ latitude: String(place.lat), longitude: String(place.lng), iso8601: "true" });
+  if (place.method) q.set("method", String(place.method));
+  const { data } = await getJson<{ data: ApiDay[] }>(`https://api.aladhan.com/v1/calendar/${year}/${month}?${q}`, {
+    timeout: 8000,
+    valid: (v) => Array.isArray(v.data) && v.data.length > 27 && !Number.isNaN(Date.parse(v.data[0].timings.Fajr.replace(/ \(.*\)$/, ""))),
+  });
+  return new Map(
+    data.map((day) => {
+      const date = day.date.gregorian.date.split("-").reverse().join("-"); // DD-MM-YYYY → YYYY-MM-DD
+      const times = Object.fromEntries(
+        Object.entries(API_KEYS).map(([k, api]) => [k, new Date(day.timings[api].replace(/ \(.*\)$/, ""))]),
+      ) as Record<TimeName, Date>;
+      return [date, { date, times }];
+    }),
+  );
+}
+
+/** Eight days from today: seven to show, plus tomorrow's Fajr after the last Isha. */
+export async function loadWeek(place: Place, now = new Date()): Promise<{ days: PrayerDay[]; offline: boolean }> {
+  const dates = Array.from({ length: 8 }, (_, i) => dateIn(place.tz, now, i));
+  try {
+    const months = [...new Set(dates.map((d) => d.slice(0, 7)))];
+    const maps = await Promise.all(months.map((m) => fetchMonth(place, +m.slice(0, 4), +m.slice(5))));
+    const all = new Map(maps.flatMap((m) => [...m]));
+    return { days: dates.map((d) => all.get(d) ?? computeDay(place, d)), offline: false };
+  } catch {
+    return { days: dates.map((d) => computeDay(place, d)), offline: true };
+  }
+}
+
+export function nextPrayer(days: PrayerDay[], now: Date): { name: PrayerName; at: Date } | null {
+  for (const day of days) for (const name of PRAYERS) if (day.times[name] > now) return { name, at: day.times[name] };
+  return null;
+}
+
+export const qiblaBearing = (lat: number, lng: number) => Qibla(new Coordinates(lat, lng));
+
+export function formatCountdown(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":");
+}

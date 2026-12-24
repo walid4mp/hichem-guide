@@ -1,0 +1,52 @@
+import { useEffect } from "react";
+import { toast } from "sonner";
+import { chime } from "@/lib/celebrate";
+import { useLoad } from "@/lib/fetch";
+import { translate } from "@/lib/i18n";
+import { usePlace } from "@/lib/location";
+import { dateIn, loadWeek, nextPrayer } from "@/lib/prayer";
+import { usePlayer } from "@/store/player";
+import { useSettings } from "@/store/settings";
+import { useNow } from "./useNow";
+
+/** This week's times for the chosen place. Reloads by itself when the date changes there. */
+export function usePrayerWeek() {
+  const place = usePlace();
+  const minute = useNow(30_000);
+  const today = dateIn(place.tz, minute);
+  const week = useLoad(`${place.lat},${place.lng},${place.method},${today}`, () => loadWeek(place));
+  return { place, today, days: week.data?.days, offline: week.data?.offline ?? false };
+}
+
+const ADHAN = ["https://cdn.aladhan.com/audio/adhans/a1.mp3", "https://cdn.islamic.network/adhans/a1.mp3"];
+
+/** Plays the adhan and shows a notification at each prayer, while the app is open. Mounted once, in the layout. */
+export function useAdhanAlert() {
+  const on = useSettings((s) => s.adhanAlert);
+  const { days } = usePrayerWeek();
+  const minute = useNow(60_000);
+  const next = on && days ? nextPrayer(days, minute) : null;
+  const at = next?.at.getTime();
+  const name = next?.name;
+  useEffect(() => {
+    if (!at || !name) return;
+    const id = setTimeout(() => {
+      if (Date.now() - at > 5 * 60_000) return; // the device was asleep; a late adhan only misleads
+      const { lang } = useSettings.getState();
+      const text = translate(lang, "adhanNow", { p: translate(lang, name) });
+      usePlayer.getState().stop();
+      const audio = new Audio();
+      const attempt = (i: number) => {
+        if (i >= ADHAN.length) return chime();
+        audio.src = ADHAN[i];
+        audio.play().catch(() => attempt(i + 1));
+      };
+      attempt(0);
+      toast(text, { duration: 60_000, action: { label: translate(lang, "stop"), onClick: () => audio.pause() } });
+      if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification(text, { icon: "/icon.svg" }); } catch { /* Android Chrome only allows these from a service worker */ }
+      }
+    }, at - Date.now());
+    return () => clearTimeout(id);
+  }, [at, name]);
+}

@@ -1,0 +1,35 @@
+import type { L3 } from "./types";
+
+export interface QuizQuestion { id: string; question: L3; options: L3[]; answer: number }
+
+const same = (s: string): L3 => [s, s, s];
+const q = (id: string, question: L3, answer: number, ...options: L3[]): QuizQuestion => ({ id, question, options, answer });
+
+/** Used by practice mode and, through `npm run seed:quiz`, by the server-graded daily quiz. */
+export const QUIZ: QuizQuestion[] = [
+  q("surah-count", ["كم عدد سور القرآن الكريم؟", "How many surahs are in the Quran?", "Combien de sourates compte le Coran ?"], 2, same("110"), same("112"), same("114"), same("120")),
+  q("longest-surah", ["ما أطول سورة في القرآن؟", "Which is the longest surah?", "Quelle est la plus longue sourate ?"], 0, ["البقرة", "Al-Baqarah", "Al-Baqara"], ["آل عمران", "Al Imran", "Al Imran"], ["النساء", "An-Nisa", "An-Nisa"], ["الأعراف", "Al-A'raf", "Al-A'raf"]),
+  q("shortest-surah", ["ما أقصر سورة في القرآن؟", "Which is the shortest surah?", "Quelle est la plus courte sourate ?"], 1, ["الإخلاص", "Al-Ikhlas", "Al-Ikhlas"], ["الكوثر", "Al-Kawthar", "Al-Kawthar"], ["العصر", "Al-Asr", "Al-Asr"], ["النصر", "An-Nasr", "An-Nasr"]),
+  q("no-basmala", ["أي سورة لا تبدأ بالبسملة؟", "Which surah does not open with the Basmala?", "Quelle sourate ne commence pas par la Basmala ?"], 3, ["الأنفال", "Al-Anfal", "Al-Anfal"], ["يونس", "Yunus", "Yunus"], ["المائدة", "Al-Ma'idah", "Al-Ma'ida"], ["التوبة", "At-Tawbah", "At-Tawba"]),
+  q("two-basmala", ["أي سورة وردت فيها البسملة مرتين؟", "Which surah contains the Basmala twice?", "Quelle sourate contient deux fois la Basmala ?"], 0, ["النمل", "An-Naml", "An-Naml"], ["النحل", "An-Nahl", "An-Nahl"], ["هود", "Hud", "Hud"], ["يس", "Ya-Sin", "Ya-Sin"]),
+  q("woman-surah", ["أي سورة سُمّيت باسم امرأة؟", "Which surah is named after a woman?", "Quelle sourate porte le nom d'une femme ?"], 2, ["النساء", "An-Nisa", "An-Nisa"], ["المجادلة", "Al-Mujadila", "Al-Mujadila"], ["مريم", "Maryam", "Maryam"], ["الممتحنة", "Al-Mumtahanah", "Al-Mumtahana"]),
+  q("first-revealed", ["بأي سورة بدأ نزول الوحي؟", "With which surah did revelation begin?", "Par quelle sourate la révélation a-t-elle commencé ?"], 1, ["الفاتحة", "Al-Fatihah", "Al-Fatiha"], ["العلق", "Al-Alaq", "Al-Alaq"], ["المدثر", "Al-Muddaththir", "Al-Muddaththir"], ["القلم", "Al-Qalam", "Al-Qalam"]),
+  q("juz-count", ["كم جزءًا في القرآن الكريم؟", "How many juz are in the Quran?", "Combien de juz compte le Coran ?"], 1, same("20"), same("30"), same("60"), same("114")),
+  q("pillars", ["كم عدد أركان الإسلام؟", "How many pillars does Islam have?", "Combien de piliers compte l'islam ?"], 1, same("4"), same("5"), same("6"), same("7")),
+  q("iman-pillars", ["كم عدد أركان الإيمان؟", "How many pillars of faith (iman) are there?", "Combien y a-t-il de piliers de la foi ?"], 2, same("4"), same("5"), same("6"), same("7")),
+  q("fajr-rakat", ["كم عدد ركعات صلاة الفجر المفروضة؟", "How many obligatory rak'ahs are in Fajr?", "Combien de rak'as obligatoires compte le Fajr ?"], 0, same("2"), same("3"), same("4"), same("1")),
+  q("daily-rakat", ["كم مجموع ركعات الفرائض في اليوم؟", "How many obligatory rak'ahs are prayed each day?", "Combien de rak'as obligatoires prie-t-on par jour ?"], 3, same("12"), same("15"), same("20"), same("17")),
+  q("fasting-month", ["في أي شهر فُرض الصيام؟", "In which month is fasting obligatory?", "Durant quel mois le jeûne est-il obligatoire ?"], 2, ["رجب", "Rajab", "Rajab"], ["شعبان", "Sha'ban", "Chaabane"], ["رمضان", "Ramadan", "Ramadan"], ["شوال", "Shawwal", "Chawwal"]),
+  q("zakat-rate", ["ما مقدار زكاة المال؟", "What is the zakat rate on money?", "Quel est le taux de la zakat sur l'argent ?"], 0, same("2.5%"), same("5%"), same("10%"), same("20%")),
+  q("whale", ["من النبي الذي التقمه الحوت؟", "Which prophet was swallowed by the whale?", "Quel prophète fut avalé par la baleine ?"], 1, ["نوح", "Nuh (Noah)", "Nouh (Noé)"], ["يونس", "Yunus (Jonah)", "Younous (Jonas)"], ["موسى", "Musa (Moses)", "Moussa (Moïse)"], ["هود", "Hud", "Houd"]),
+  q("ark", ["من النبي الذي صنع السفينة؟", "Which prophet built the ark?", "Quel prophète construisit l'arche ?"], 0, ["نوح", "Nuh (Noah)", "Nouh (Noé)"], ["إبراهيم", "Ibrahim (Abraham)", "Ibrahim (Abraham)"], ["داود", "Dawud (David)", "Dawoud (David)"], ["صالح", "Salih", "Salih"]),
+  q("khalil", ["من النبي الملقب بخليل الله؟", "Which prophet is called Khalilullah, the close friend of Allah?", "Quel prophète est appelé Khalil Allah, l'ami intime d'Allah ?"], 3, ["موسى", "Musa (Moses)", "Moussa (Moïse)"], ["عيسى", "Isa (Jesus)", "Issa (Jésus)"], ["إسماعيل", "Ismail (Ishmael)", "Ismaïl (Ismaël)"], ["إبراهيم", "Ibrahim (Abraham)", "Ibrahim (Abraham)"]),
+  q("iron", ["من النبي الذي أَلان الله له الحديد؟", "For which prophet did Allah soften iron?", "Pour quel prophète Allah a-t-il amolli le fer ?"], 2, ["سليمان", "Sulayman (Solomon)", "Soulayman (Salomon)"], ["إدريس", "Idris", "Idris"], ["داود", "Dawud (David)", "Dawoud (David)"], ["نوح", "Nuh (Noah)", "Nouh (Noé)"]),
+  q("first-caliph", ["من أول الخلفاء الراشدين؟", "Who was the first rightly guided caliph?", "Qui fut le premier calife bien guidé ?"], 1, ["عمر بن الخطاب", "Umar ibn al-Khattab", "Omar ibn al-Khattab"], ["أبو بكر الصديق", "Abu Bakr as-Siddiq", "Abou Bakr as-Siddiq"], ["عثمان بن عفان", "Uthman ibn Affan", "Othman ibn Affan"], ["علي بن أبي طالب", "Ali ibn Abi Talib", "Ali ibn Abi Talib"]),
+  q("sayfullah", ["من الصحابي الملقب بسيف الله؟", "Which companion was called the Sword of Allah?", "Quel compagnon était surnommé l'épée d'Allah ?"], 0, ["خالد بن الوليد", "Khalid ibn al-Walid", "Khalid ibn al-Walid"], ["حمزة", "Hamza", "Hamza"], ["سعد بن معاذ", "Sa'd ibn Mu'adh", "Sa'd ibn Mou'adh"], ["بلال بن رباح", "Bilal ibn Rabah", "Bilal ibn Rabah"]),
+  q("muezzin", ["من مؤذن رسول الله ﷺ؟", "Who was the muezzin of the Messenger of Allah ﷺ?", "Qui était le muezzin du Messager d'Allah ﷺ ?"], 3, ["أنس بن مالك", "Anas ibn Malik", "Anas ibn Malik"], ["أبو هريرة", "Abu Hurayrah", "Abou Hourayra"], ["سلمان الفارسي", "Salman al-Farisi", "Salman al-Farisi"], ["بلال بن رباح", "Bilal ibn Rabah", "Bilal ibn Rabah"]),
+  q("first-believer", ["من أول من آمن بالنبي ﷺ؟", "Who was the first to believe in the Prophet ﷺ?", "Qui crut le premier au Prophète ﷺ ?"], 2, ["عائشة", "Aisha", "Aïcha"], ["فاطمة", "Fatimah", "Fatima"], ["خديجة", "Khadijah", "Khadija"], ["حفصة", "Hafsah", "Hafsa"]),
+  q("hijra", ["إلى أي مدينة هاجر النبي ﷺ؟", "To which city did the Prophet ﷺ emigrate?", "Vers quelle ville le Prophète ﷺ a-t-il émigré ?"], 1, ["الطائف", "Ta'if", "Taïf"], ["المدينة المنورة", "Madinah", "Médine"], ["القدس", "Jerusalem", "Jérusalem"], ["دمشق", "Damascus", "Damas"]),
+  q("first-battle", ["ما أول غزوة كبرى في الإسلام؟", "What was the first major battle in Islam?", "Quelle fut la première grande bataille de l'islam ?"], 0, ["بدر", "Badr", "Badr"], ["أحد", "Uhud", "Ouhoud"], ["الخندق", "The Trench", "Le Fossé"], ["حنين", "Hunayn", "Hounayn"]),
+  q("night-of-decree", ["ليلة القدر خير من كم شهر؟", "Laylat al-Qadr is better than how many months?", "Laylat al-Qadr vaut mieux que combien de mois ?"], 3, same("10"), same("70"), same("100"), same("1000")),
+];
