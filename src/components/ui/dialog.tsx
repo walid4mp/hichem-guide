@@ -17,7 +17,7 @@ export function DialogContent({ title, description, children, className }: { tit
       <D.Content
         dir={dir}
         {...(description ? {} : { "aria-describedby": undefined })}
-        className={cn("fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-2xl bg-card pb-[env(safe-area-inset-bottom)] shadow-2xl sm:inset-auto sm:start-1/2 sm:top-1/2 sm:w-[min(40rem,92vw)] sm:-translate-y-1/2 sm:rounded-2xl ltr:sm:-translate-x-1/2 rtl:sm:translate-x-1/2", className)}
+        className={cn("fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-2xl bg-card pb-[var(--safe-bottom)] shadow-2xl sm:inset-auto sm:start-1/2 sm:top-1/2 sm:w-[min(40rem,92vw)] sm:-translate-y-1/2 sm:rounded-2xl ltr:sm:-translate-x-1/2 rtl:sm:translate-x-1/2", className)}
       >
         <div className="flex items-start gap-3 border-b p-4">
           <div className="min-w-0 flex-1">

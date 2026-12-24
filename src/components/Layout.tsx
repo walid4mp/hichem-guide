@@ -64,7 +64,7 @@ function BottomNav() {
   useEffect(() => { setOpen(false); }, [pathname]);
   const cls = (active: boolean) => cn("flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold text-muted-foreground", active && "text-primary");
   return (
-    <nav aria-label={t("explore")} className="flex border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label={t("explore")} className="flex border-t bg-card pb-[var(--safe-bottom)] lg:hidden">
       {MAIN.map(({ to, key, icon: Icon }) => (
         <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => cls(isActive)}>
           <Icon className="size-5" /><span className="max-w-full truncate px-1">{t(key)}</span>
@@ -107,7 +107,7 @@ function Header() {
   const dark = isDark(theme);
   const WeatherIcon = weather && weatherIcon(weather);
   return (
-    <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b bg-background/95 pt-[var(--safe-top)] backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3">
         {/* The text column is the only part allowed to shrink. Badges and buttons keep their size. */}
         <NavLink to="/prayer" className="min-w-0 flex-1 rounded-lg">

@@ -51,6 +51,9 @@
   --font-amiri: "Amiri", serif;
 }
 
+/* Older Android web views report 0 for env(), so the app shell supplies its own values. */
+:root { --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); }
+
 @layer base {
   * { border-color: var(--border); }
   html { scrollbar-gutter: stable; }

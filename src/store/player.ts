@@ -1,3 +1,5 @@
+import { TextToSpeech } from "@capacitor-community/text-to-speech";
+import { Capacitor } from "@capacitor/core";
 import { toast } from "sonner";
 import { create } from "zustand";
 import type { Lang } from "@/data/types";
@@ -26,9 +28,16 @@ interface PlayerState {
 }
 
 const LOCALES: Record<Lang, string> = { ar: "ar-SA", en: "en-US", fr: "fr-FR" };
-export const speechSupported = typeof window !== "undefined" && "speechSynthesis" in window;
+/** The Android app's web view has no speech engine, so there the phone's own one is called directly. */
+const nativeSpeech = Capacitor.isNativePlatform();
+export const webSpeech = !nativeSpeech && typeof window !== "undefined" && "speechSynthesis" in window;
+export const speechSupported = nativeSpeech || webSpeech;
+const cancelSpeech = () => {
+  if (webSpeech) speechSynthesis.cancel();
+  else if (nativeSpeech) TextToSpeech.stop().catch(() => {});
+};
 export const voicesFor = (lang: Lang) =>
-  speechSupported ? speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang)) : [];
+  webSpeech ? speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang)) : [];
 
 export const usePlayer = create<PlayerState>((set, get) => {
   const audio = typeof Audio === "undefined" ? null : new Audio();
@@ -48,7 +57,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
   const silence = () => {
     ticket++;
-    if (speechSupported) speechSynthesis.cancel();
+    cancelSpeech();
     if (audio) {
       audio.pause();
       audio.removeAttribute("src");
@@ -85,19 +94,30 @@ export const usePlayer = create<PlayerState>((set, get) => {
     chunk = i;
     const mine = ++ticket;
     const { speechRate, voices } = useSettings.getState();
+    const done = () => {
+      if (mine !== ticket) return;
+      if (i + 1 < chunks.length) speakChunk(i + 1);
+      else get().stop();
+    };
+    set({ status: "loading", progress: i / chunks.length });
+    if (nativeSpeech) {
+      const lang = LOCALES[speechLang];
+      TextToSpeech.isLanguageSupported({ lang }).then(({ supported }) => {
+        if (mine !== ticket) return;
+        if (!supported) return fail("noVoice");
+        set({ status: "playing" });
+        return TextToSpeech.speak({ text: chunks[i], lang, rate: speechRate }).then(done);
+      }).catch(() => mine === ticket && fail("speechFailed"));
+      return;
+    }
     const u = new SpeechSynthesisUtterance(chunks[i]);
     const available = voicesFor(speechLang);
     u.lang = LOCALES[speechLang];
     u.voice = available.find((v) => v.voiceURI === voices[speechLang]) ?? available[0] ?? null;
     u.rate = speechRate;
     u.onstart = () => mine === ticket && set({ status: "playing" });
-    u.onend = () => {
-      if (mine !== ticket) return;
-      if (i + 1 < chunks.length) speakChunk(i + 1);
-      else get().stop();
-    };
+    u.onend = done;
     u.onerror = () => mine === ticket && fail("speechFailed");
-    set({ status: "loading", progress: i / chunks.length });
     speechSynthesis.speak(u);
   };
 
@@ -118,7 +138,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     speak: (id, title, text, lang) => {
       if (!speechSupported) return fail("noSpeech");
       // Some Android browsers list no voices yet speak fine, so only refuse when voices exist but none match.
-      if (speechSynthesis.getVoices().length && !voicesFor(lang).length) return fail("noVoice");
+      if (webSpeech && speechSynthesis.getVoices().length && !voicesFor(lang).length) return fail("noVoice");
       silence();
       speechLang = lang;
       chunks = splitForSpeech(text);
@@ -141,18 +161,18 @@ export const usePlayer = create<PlayerState>((set, get) => {
         if (status === "paused") speakChunk(chunk);
         else {
           ticket++;
-          speechSynthesis.cancel();
+          cancelSpeech();
           set({ status: "paused" });
         }
       }
     },
     next: () => {
       if (get().mode === "audio" && index + 1 < tracks.length) loadTrack(index + 1);
-      if (get().mode === "speech" && chunk + 1 < chunks.length) { ticket++; speechSynthesis.cancel(); speakChunk(chunk + 1); }
+      if (get().mode === "speech" && chunk + 1 < chunks.length) { ticket++; cancelSpeech(); speakChunk(chunk + 1); }
     },
     previous: () => {
       if (get().mode === "audio") loadTrack(Math.max(0, index - 1));
-      if (get().mode === "speech") { ticket++; speechSynthesis.cancel(); speakChunk(Math.max(0, chunk - 1)); }
+      if (get().mode === "speech") { ticket++; cancelSpeech(); speakChunk(Math.max(0, chunk - 1)); }
     },
     stop: () => {
       silence();
@@ -161,7 +181,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     setRate: (rate) => {
       if (get().mode === "speech") {
         useSettings.getState().set({ speechRate: rate });
-        if (get().status !== "paused") { ticket++; speechSynthesis.cancel(); speakChunk(chunk); }
+        if (get().status !== "paused") { ticket++; cancelSpeech(); speakChunk(chunk); }
       } else {
         useSettings.getState().set({ audioRate: rate });
         if (audio) audio.playbackRate = audio.defaultPlaybackRate = rate;

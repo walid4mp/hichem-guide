@@ -59,7 +59,7 @@ function App() {
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
-      <Toaster position="top-center" dir={dir} theme={isDark(theme) ? "dark" : "light"} richColors toastOptions={{ style: { fontFamily: "inherit" } }} />
+      <Toaster position="top-center" mobileOffset={{ top: "calc(var(--safe-top) + 16px)" }} dir={dir} theme={isDark(theme) ? "dark" : "light"} richColors toastOptions={{ style: { fontFamily: "inherit" } }} />
     </BrowserRouter>
   );
 }

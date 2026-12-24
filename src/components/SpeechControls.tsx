@@ -2,7 +2,7 @@ import { AudioLines } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Lang } from "@/data/types";
 import { useT } from "@/lib/i18n";
-import { speechSupported, usePlayer, voicesFor } from "@/store/player";
+import { speechSupported, usePlayer, voicesFor, webSpeech } from "@/store/player";
 import { useSettings } from "@/store/settings";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "./ui/dialog";
@@ -16,7 +16,7 @@ export function SpeechControls() {
   const { voices, speechRate, set } = useSettings();
   const [, refresh] = useState(0);
   useEffect(() => {
-    if (!speechSupported) return;
+    if (!webSpeech) return;
     const update = () => refresh((n) => n + 1); // browsers load their voices after the page
     speechSynthesis.addEventListener("voiceschanged", update);
     return () => speechSynthesis.removeEventListener("voiceschanged", update);
@@ -27,7 +27,7 @@ export function SpeechControls() {
       <DialogContent title={t("voice")}>
         {speechSupported ? (
           <div className="space-y-4">
-            {LANGS.map(([lang, label]) => (
+            {webSpeech && LANGS.map(([lang, label]) => (
               <label key={lang} className="block space-y-2"><span className="font-semibold">{label}</span>
                 <Select value={voices[lang] ?? ""} onChange={(e) => set({ voices: { ...voices, [lang]: e.target.value || undefined } })}>
                   <option value="">{t("autoVoice")}</option>{voicesFor(lang).map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}

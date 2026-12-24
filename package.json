@@ -13,6 +13,9 @@
     "seed:quiz": "tsx scripts/generate-quiz-seed.ts"
   },
   "dependencies": {
+    "@capacitor-community/text-to-speech": "^8.0.2",
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
     "@fontsource-variable/cairo": "^5.3.1",
     "@fontsource/amiri": "^5.3.1",
     "@fontsource/amiri-quran": "^5.3.1",
@@ -31,6 +34,7 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
     "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/react": "^16.3.3",

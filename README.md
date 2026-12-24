@@ -60,3 +60,16 @@ The adhkar, stories, causes of revelation, fiqh, creed, quotes and quiz in `src/
 - The adhan alert plays only while the app is open.
 - Text-to-speech uses the voices installed on the device. The app says so when there is none for the language.
 - Quiz questions ship with the app for practice mode, so a determined user could look up the answers. The limit is one star a day.
+
+## Android app
+
+The `android/` folder wraps the same app with Capacitor. You need JDK 21 and the Android SDK (platform 36).
+
+```bash
+npm run build && npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. It is signed with a throwaway debug key, which is fine for testing. For Google Play, create your own signing key, keep it safe, and build a release bundle.
+
+Google does not allow its sign-in page inside an app's web view, so Google login on Android needs a native sign-in plugin. Until then, use the website to sign in.
