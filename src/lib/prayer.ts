@@ -1,4 +1,4 @@
-import { CalculationMethod, CalculationParameters, Coordinates, PrayerTimes, Qibla, SunnahTimes } from "adhan";
+import { CalculationMethod, CalculationParameters, Coordinates, PrayerTimes, Qibla } from "adhan";
 import type { Place } from "@/data/places";
 import { getJson } from "./fetch";
 
@@ -7,9 +7,9 @@ export type PrayerName = (typeof PRAYERS)[number];
 export type TimeName = PrayerName | "sunrise" | "imsak" | "midnight" | "lastThird";
 export interface PrayerDay { date: string; times: Record<TimeName, Date> }
 
-const API_KEYS: Record<TimeName, string> = {
+const API_KEYS: Record<Exclude<TimeName, "midnight" | "lastThird">, string> = {
   fajr: "Fajr", sunrise: "Sunrise", dhuhr: "Dhuhr", asr: "Asr", maghrib: "Maghrib", isha: "Isha",
-  imsak: "Imsak", midnight: "Midnight", lastThird: "Lastthird",
+  imsak: "Imsak",
 };
 interface ApiDay { timings: Record<string, string>; date: { gregorian: { date: string } } }
 
@@ -36,16 +36,25 @@ function params(method?: number): CalculationParameters {
   }
 }
 
+/**
+ * The night runs from Maghrib to the next Fajr. api.aladhan.com measures to sunrise instead, so its own values are not used.
+ * The next Fajr is taken as today's plus a day, which is within about two minutes.
+ */
+export function nightTimes(maghrib: Date, fajr: Date): { midnight: Date; lastThird: Date } {
+  const start = maghrib.getTime();
+  const length = fajr.getTime() + 86400000 - start;
+  return { midnight: new Date(start + length / 2), lastThird: new Date(start + (length * 2) / 3) };
+}
+
 /** On-device calculation, used when api.aladhan.com does not respond. */
 export function computeDay(place: Place, date: string): PrayerDay {
   const [y, m, d] = date.split("-").map(Number);
   const p = new PrayerTimes(new Coordinates(place.lat, place.lng), new Date(y, m - 1, d), params(place.method));
-  const night = new SunnahTimes(p);
   return {
     date,
     times: {
       fajr: p.fajr, sunrise: p.sunrise, dhuhr: p.dhuhr, asr: p.asr, maghrib: p.maghrib, isha: p.isha,
-      imsak: new Date(p.fajr.getTime() - 600000), midnight: night.middleOfTheNight, lastThird: night.lastThirdOfTheNight,
+      imsak: new Date(p.fajr.getTime() - 600000), ...nightTimes(p.maghrib, p.fajr),
     },
   };
 }
@@ -62,8 +71,8 @@ async function fetchMonth(place: Place, year: number, month: number): Promise<Ma
       const date = day.date.gregorian.date.split("-").reverse().join("-"); // DD-MM-YYYY → YYYY-MM-DD
       const times = Object.fromEntries(
         Object.entries(API_KEYS).map(([k, api]) => [k, new Date(day.timings[api].replace(/ \(.*\)$/, ""))]),
-      ) as Record<TimeName, Date>;
-      return [date, { date, times }];
+      ) as Record<keyof typeof API_KEYS, Date>;
+      return [date, { date, times: { ...times, ...nightTimes(times.maghrib, times.fajr) } }];
     }),
   );
 }

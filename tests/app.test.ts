@@ -14,7 +14,7 @@ import { headingFrom } from "../src/components/QiblaCompass";
 import { DEMO_IDS, demoBackend, type Profile } from "../src/lib/backend";
 import { hijriParts } from "../src/lib/dates";
 import { resolvePlace } from "../src/lib/location";
-import { computeDay, dateIn, formatCountdown, nextPrayer, qiblaBearing } from "../src/lib/prayer";
+import { computeDay, dateIn, formatCountdown, nextPrayer, qiblaBearing, nightTimes } from "../src/lib/prayer";
 import { stripBasmala, verseTrack } from "../src/lib/quran";
 import { splitForSpeech } from "../src/lib/speech";
 import { htmlToParagraphs } from "../src/lib/tafsir";
@@ -172,5 +172,13 @@ describe("hadith numbers", () => {
     expect(citedNumber({ hadithnumber: 93, arabicnumber: 8.01 })).toBe(8);
     expect(citedNumber({ hadithnumber: 1, arabicnumber: 1 })).toBe(1);
     expect(citedNumber({ hadithnumber: 12 })).toBe(12);
+  });
+});
+
+describe("night times", () => {
+  it("splits the night between Maghrib and Fajr, not sunrise", () => {
+    const { midnight, lastThird } = nightTimes(new Date("2026-12-24T18:00:00+01:00"), new Date("2026-12-24T06:00:00+01:00"));
+    expect(midnight).toEqual(new Date("2026-12-25T00:00:00+01:00"));
+    expect(lastThird).toEqual(new Date("2026-12-25T02:00:00+01:00"));
   });
 });
