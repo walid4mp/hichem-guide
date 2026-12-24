@@ -3,18 +3,22 @@ import { getJson } from "./fetch";
 
 const CDN = "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions";
 export type Collection = "bukhari" | "muslim" | "nawawi";
-export interface Hadith { n: number; ar: string; tr?: string }
+/** `id` is unique in the data. `n` is the number people cite, which several narrations of one hadith can share. */
+export interface Hadith { id: number; n: number; ar: string; tr?: string }
 
-interface Edition { hadiths: { hadithnumber: number; text: string }[] }
+interface Edition { hadiths: { hadithnumber: number; arabicnumber?: number; text: string }[] }
 const PREFIX: Record<Lang, string> = { ar: "ara", en: "eng", fr: "fra" };
 const file = (lang: Lang, c: Collection, path: string) =>
   getJson<Edition>([`${CDN}/${PREFIX[lang]}-${c}${path}.min.json`, `${CDN}/${PREFIX[lang]}-${c}${path}.json`], { timeout: 60000, valid: (v) => Array.isArray(v.hadiths) });
+
+/** Muslim is cited by the Arabic edition's numbers. The service writes narrations of one hadith as decimals, such as 8.01 and 8.02. */
+export const citedNumber = (h: { hadithnumber: number; arabicnumber?: number }) => Math.floor(h.arabicnumber || h.hadithnumber);
 
 async function load(c: Collection, path: string, lang: Lang): Promise<Hadith[]> {
   const [ar, tr] = await Promise.all([file("ar", c, path), lang === "ar" ? null : file(lang, c, path).catch(() => null)]);
   const byNumber = new Map(tr?.hadiths.map((h) => [h.hadithnumber, h.text]));
   // Some numbers are blank in the source because the hadith repeats elsewhere.
-  return ar.hadiths.filter((h) => h.text.trim()).map((h) => ({ n: h.hadithnumber, ar: h.text, tr: byNumber.get(h.hadithnumber) || undefined }));
+  return ar.hadiths.filter((h) => h.text.trim()).map((h) => ({ id: h.hadithnumber, n: citedNumber(h), ar: h.text, tr: byNumber.get(h.hadithnumber) || undefined }));
 }
 export const loadSection = (c: Collection, section: number, lang: Lang) => load(c, `/sections/${section}`, lang);
 export const loadCollection = (c: Collection, lang: Lang) => load(c, "", lang);

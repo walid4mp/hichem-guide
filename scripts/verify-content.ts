@@ -9,6 +9,7 @@ import { HADITH_BOOKS } from "../src/data/hadithBooks.ts";
 import { QUOTES } from "../src/data/quotes.ts";
 import type { Source } from "../src/data/sources.ts";
 import { SURAHS } from "../src/data/surahs.ts";
+import { RECITERS, verseTrack } from "../src/lib/quran.ts";
 
 let failures = 0;
 const report = (ok: boolean, name: string, detail = "") => {
@@ -26,6 +27,9 @@ const check = async (name: string, fn: () => Promise<unknown>) => {
 /** Consonants only: spelling of long vowels differs between the Uthmani and everyday scripts. */
 const bare = (s: string) => s.normalize("NFKD").replace(/[^\u0621-\u064a]/g, "").replace(/[\u0621-\u0627\u0640\u0648-\u064a]/g, "");
 
+const sharesRun = (a: string, b: string, size = 30) =>
+  Array.from({ length: Math.max(0, a.length - size + 1) }, (_, i) => a.slice(i, i + size)).some((run) => b.includes(run));
+
 async function quotes() {
   const { data } = await get("https://api.alquran.cloud/v1/quran/quran-simple");
   const verses: string[][] = data.surahs.map((s: { ayahs: { text: string }[] }) => s.ayahs.map((a) => a.text));
@@ -38,7 +42,8 @@ async function quotes() {
     const [, s, from, to] = String(ref).match(/^(\d+):(\d+)(?:-(\d+))?$/)!;
     const original = bare(verses[+s - 1].slice(+from - 1, +(to ?? from)).join(" "));
     const mine = bare(text);
-    report(original.includes(mine) || mine.includes(original), `quote ${id} (${ref})`);
+    // A dua may start partway through the first verse and carry on after the last, so a long shared run also counts.
+    report(original.includes(mine) || mine.includes(original) || sharesRun(original, mine), `quote ${id} (${ref})`);
   }
 }
 
@@ -61,8 +66,7 @@ await Promise.all([
   })),
   check("nawawi", async () => (await get(`${CDN}/fawazahmed0/hadith-api@1/editions/ara-nawawi.min.json`)).hadiths.length >= 40),
   check("weather", async () => typeof (await get("https://api.open-meteo.com/v1/forecast?latitude=35.7&longitude=-0.63&current=temperature_2m,weather_code")).current.temperature_2m === "number"),
-  check("verse audio", () => head("https://cdn.islamic.network/quran/audio/128/ar.alafasy/262.mp3")),
-  check("verse audio (Ghamdi)", () => head("https://everyayah.com/data/Ghamadi_40kbps/002255.mp3")),
+  ...RECITERS.flatMap((r) => verseTrack(r.id, 2, 255).urls.map((url) => check(`audio ${r.id} ${url}`, () => head(url)))),
   check("adhan audio", () => head("https://cdn.aladhan.com/audio/adhans/a1.mp3")),
 ]);
 console.log(`\n${ASBAB.length} asbab, ${ADHKAR.length} adhkar bundled. ${failures ? `${failures} check(s) failed.` : "All checks passed."}`);

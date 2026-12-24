@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { citedNumber } from "../src/lib/hadith";
 import { verseCount } from "../src/lib/i18n";
 import { ADHKAR, DHIKR_CATEGORIES } from "../src/data/adhkar";
 import { ASBAB } from "../src/data/asbab";
@@ -163,5 +164,13 @@ describe("Arabic verse counts", () => {
     expect(verseCount(7, "ar")).toBe("7 آيات");
     expect(verseCount(286, "ar")).toBe("286 آية");
     expect(verseCount(110, "ar")).toBe("110 آيات");
+  });
+});
+
+describe("hadith numbers", () => {
+  it("shows the cited number and falls back when the service has none", () => {
+    expect(citedNumber({ hadithnumber: 93, arabicnumber: 8.01 })).toBe(8);
+    expect(citedNumber({ hadithnumber: 1, arabicnumber: 1 })).toBe(1);
+    expect(citedNumber({ hadithnumber: 12 })).toBe(12);
   });
 });

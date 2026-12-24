@@ -30,7 +30,7 @@ function HadithCard({ item, collection }: { item: H; collection: Collection }) {
       <p lang="ar" dir="rtl" className="arabic text-xl">{item.ar}</p>
       {item.tr && <p className="mt-3 max-w-[70ch] whitespace-pre-line text-muted-foreground">{item.tr}</p>}
       <div className="mt-3 flex items-center gap-1">
-        <ListenButton id={`hadith:${collection}:${item.n}`} title={ref} text={item.tr ?? item.ar} lang={item.tr ? lang : "ar"} />
+        <ListenButton id={`hadith:${collection}:${item.id}`} title={ref} text={item.tr ?? item.ar} lang={item.tr ? lang : "ar"} />
         <CopyShare text={`${item.ar}\n${item.tr ? `${item.tr}\n` : ""}(${ref})`} />
       </div>
     </Card>
@@ -46,7 +46,7 @@ function HadithList({ items, query, collection }: { items: H[]; query: string; c
   if (!found.length) return <Empty>{t("noResults")}</Empty>;
   return (
     <div className="space-y-4">
-      {found.slice(0, shown).map((h) => <HadithCard key={h.n} item={h} collection={collection} />)}
+      {found.slice(0, shown).map((h) => <HadithCard key={h.id} item={h} collection={collection} />)}
       {found.length > shown && <Button variant="outline" className="w-full" onClick={() => setShown(shown + PAGE)}>{t("showMore")} ({found.length - shown})</Button>}
     </div>
   );
