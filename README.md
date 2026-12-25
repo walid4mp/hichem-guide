@@ -1,4 +1,4 @@
-# هشام دليلك إلى الجنة · Hichem Guide You to Paradise
+# هِداية · Hidaya
 
 A trilingual (Arabic, English, French) Islamic app: Quran, tafsir, stories, adhkar, hadith, prayer times, qibla, a worship hub, and an admin dashboard that sends motivational stars. By M.I.H Digital Solution.
 

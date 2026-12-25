@@ -1,4 +1,4 @@
--- Hichem Guide You to Paradise: schema, security rules and RPCs.
+-- Hidaya: schema, security rules and RPCs.
 -- Idempotent: safe to run more than once in the Supabase SQL editor.
 
 -- ───────────────────────── Tables ─────────────────────────

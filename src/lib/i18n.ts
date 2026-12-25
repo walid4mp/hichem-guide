@@ -2,7 +2,7 @@ import { type L3, type Lang, LANG_INDEX } from "@/data/types";
 import { useSettings } from "@/store/settings";
 
 const dict = {
-  appName: ["هشام دليلك إلى الجنة", "Hichem Guide You to Paradise", "Hichem Guide You to Paradise"],
+  appName: ["هِداية", "Hidaya", "Hidaya"],
   home: ["الرئيسية", "Home", "Accueil"],
   quran: ["القرآن", "Quran", "Coran"],
   tafsir: ["التفسير", "Tafsir", "Tafsir"],

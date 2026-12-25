@@ -12,7 +12,7 @@ const SOURCES: [string, string][] = [
 export default function About() {
   const { t } = useT();
   return (
-    <Page title="Hichem Guide You to Paradise" intro="M.I.H Digital Solution">
+    <Page title={t("appName")} intro="M.I.H Digital Solution">
       <div className="space-y-5">
         <p className="text-lg leading-loose">{t("aboutText")}</p>
         <Card><dl className="divide-y">{PEOPLE.map(([name, role]) => <div key={name} className="flex flex-wrap items-baseline justify-between gap-x-4 py-3"><dt className="text-muted-foreground">{t(role)}</dt><dd className="font-bold"><bdi>{name}</bdi></dd></div>)}</dl></Card>
