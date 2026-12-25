@@ -1,5 +1,8 @@
 {
   "appId": "com.mih.hichemguide",
   "appName": "هِداية",
-  "webDir": "dist"
+  "webDir": "dist",
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_hidaya", "iconColor": "#0B5B43" }
+  }
 }

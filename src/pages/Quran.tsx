@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Empty, Khatam, Page } from "@/components/common";
+import { Listening } from "@/components/Listening";
+import { ReciterLibrary } from "@/components/ReciterLibrary";
+import { WarshHafs } from "@/components/WarshHafs";
 import { SearchInput } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SURAHS } from "@/data/surahs";
@@ -29,6 +32,9 @@ export default function Quran() {
           <TabsTrigger value="surah">{t("surahs")} (114)</TabsTrigger>
           <TabsTrigger value="juz">{t("juz")} (30)</TabsTrigger>
           <TabsTrigger value="hizb">{t("hizb")} (60)</TabsTrigger>
+          <TabsTrigger value="reciters">{t("reciters")}</TabsTrigger>
+          <TabsTrigger value="listening">{t("myListening")}</TabsTrigger>
+          <TabsTrigger value="warsh">{t("warshHafs")}</TabsTrigger>
         </TabsList>
         <TabsContent value="surah">
           <SearchInput label={t("searchSurah")} value={query} onChange={(e) => setQuery(e.target.value)} className="mb-4" />
@@ -50,6 +56,9 @@ export default function Quran() {
         </TabsContent>
         <TabsContent value="juz">{grid("juz", 30)}</TabsContent>
         <TabsContent value="hizb">{grid("hizb", 60)}</TabsContent>
+        <TabsContent value="reciters"><ReciterLibrary /></TabsContent>
+        <TabsContent value="listening"><Listening /></TabsContent>
+        <TabsContent value="warsh"><WarshHafs /></TabsContent>
       </Tabs>
     </Page>
   );

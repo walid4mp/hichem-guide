@@ -1,3 +1,4 @@
+import { EXTRA } from "./dict-extra";
 import { type L3, type Lang, LANG_INDEX } from "@/data/types";
 import { useSettings } from "@/store/settings";
 
@@ -233,6 +234,7 @@ const dict = {
   notFound: ["هذه الصفحة غير موجودة.", "This page doesn't exist.", "Cette page n'existe pas."],
   crashed: ["حدث خلل في هذه الصفحة. أعد تحميلها.", "This page hit a problem. Reload it.", "Cette page a rencontré un problème. Rechargez-la."],
   reload: ["إعادة التحميل", "Reload", "Recharger"],
+  ...EXTRA,
 } satisfies Record<string, L3>;
 
 export type TKey = keyof typeof dict;

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { AdhanSwitch } from "@/components/Layout";
 import { Page } from "@/components/common";
+import { DataSettings } from "@/components/DataSettings";
 import { DemoPanel } from "@/components/DemoPanel";
 import { LocationPicker } from "@/components/LocationPicker";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,7 @@ export default function Profile() {
             <div className="space-y-2 py-3"><div className="font-semibold">{t("location")}</div><LocationPicker /></div>
           </div>
         </Card>
+        <DataSettings />
         {profile && <Button variant="outline" onClick={() => void signOut()}><LogOut className="size-4" />{t("signOut")}</Button>}
       </div>
     </Page>

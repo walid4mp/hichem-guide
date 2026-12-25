@@ -1,7 +1,7 @@
 import { Loader2, LocateFixed } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CITIES, TOWNS, WILAYAS } from "@/data/places";
+import { CITIES, MOROCCO, TOWNS, WILAYAS } from "@/data/places";
 import { useT } from "@/lib/i18n";
 import { locateMe, usePlace } from "@/lib/location";
 import { useAuth } from "@/store/auth";
@@ -41,6 +41,7 @@ export function LocationPicker() {
           {WILAYAS.map((w) => <option key={w.code} value={`w:${w.code}`}>{String(w.code).padStart(2, "0")} {pick(w.name)}</option>)}
           {TOWNS.map((c) => <option key={c.id} value={`c:${c.id}`}>{pick(c.name)}</option>)}
         </optgroup>
+        <optgroup label={t("morocco")}>{MOROCCO.map((c) => <option key={c.id} value={`c:${c.id}`}>{pick(c.name)}</option>)}</optgroup>
         <optgroup label={t("worldCities")}>{CITIES.map((c) => <option key={c.id} value={`c:${c.id}`}>{pick(c.name)}</option>)}</optgroup>
       </Select>
       <Button variant="outline" disabled={busy} onClick={gps}>{busy ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className="size-4" />}{t(busy ? "locating" : "useGps")}</Button>

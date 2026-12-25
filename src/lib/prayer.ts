@@ -1,5 +1,7 @@
 import { CalculationMethod, CalculationParameters, Coordinates, PrayerTimes, Qibla } from "adhan";
 import type { Place } from "@/data/places";
+import type { L3 } from "@/data/types";
+import type { Offsets } from "./content";
 import { getJson } from "./fetch";
 
 export const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const;
@@ -59,6 +61,25 @@ export function computeDay(place: Place, date: string): PrayerDay {
   };
 }
 
+/** Moves each prayer by the given minutes. Imsak follows Fajr, and the night is measured again. */
+export function applyOffsets(day: PrayerDay, offsets: Offsets): PrayerDay {
+  const move = (name: TimeName, by = offsets[name] ?? 0) => new Date(day.times[name].getTime() + by * 60000);
+  const fajr = move("fajr");
+  const maghrib = move("maghrib");
+  return {
+    ...day,
+    times: { fajr, maghrib, sunrise: move("sunrise"), dhuhr: move("dhuhr"), asr: move("asr"), isha: move("isha"), imsak: move("imsak", offsets.fajr), ...nightTimes(maghrib, fajr) },
+  };
+}
+
+/** The first time still ahead. The last third after midnight belongs to the day before, which `days` starts from today without. */
+export function upcoming(days: PrayerDay[], name: TimeName, now: Date): Date | null {
+  const today = days[0].times;
+  // Before Fajr, the night in progress began at yesterday's Maghrib, within a minute or two of today's less one day.
+  const early = name === "lastThird" || name === "midnight" ? [new Date(today[name].getTime() - 86400000)] : [];
+  return [...early, ...days.map((d) => d.times[name])].find((t) => t > now) ?? null;
+}
+
 async function fetchMonth(place: Place, year: number, month: number): Promise<Map<string, PrayerDay>> {
   const q = new URLSearchParams({ latitude: String(place.lat), longitude: String(place.lng), iso8601: "true" });
   if (place.method) q.set("method", String(place.method));
@@ -94,6 +115,18 @@ export function nextPrayer(days: PrayerDay[], now: Date): { name: PrayerName; at
   for (const day of days) for (const name of PRAYERS) if (day.times[name] > now) return { name, at: day.times[name] };
   return null;
 }
+
+/** Calculation methods offered by hand, with their api.aladhan.com numbers. */
+export const METHODS: { id: number; name: L3 }[] = [
+  { id: 19, name: ["وزارة الشؤون الدينية، الجزائر (18°/17°)", "Ministry of Religious Affairs, Algeria (18°/17°)", "Ministère des Affaires religieuses, Algérie (18°/17°)"] },
+  { id: 21, name: ["وزارة الأوقاف، المغرب (19°/17°)", "Ministry of Habous, Morocco (19°/17°)", "Ministère des Habous, Maroc (19°/17°)"] },
+  { id: 18, name: ["تونس (18°/18°)", "Tunisia (18°/18°)", "Tunisie (18°/18°)"] },
+  { id: 3, name: ["رابطة العالم الإسلامي (18°/17°)", "Muslim World League (18°/17°)", "Ligue islamique mondiale (18°/17°)"] },
+  { id: 4, name: ["أم القرى، مكة", "Umm Al-Qura, Makkah", "Oumm Al-Qoura, La Mecque"] },
+  { id: 5, name: ["الهيئة المصرية العامة للمساحة", "Egyptian General Authority of Survey", "Autorité égyptienne de topographie"] },
+  { id: 12, name: ["مسلمو فرنسا (12°/12°)", "Muslims of France (12°/12°)", "Musulmans de France (12°/12°)"] },
+  { id: 2, name: ["أمريكا الشمالية ISNA (15°/15°)", "ISNA, North America (15°/15°)", "ISNA, Amérique du Nord (15°/15°)"] },
+];
 
 export const qiblaBearing = (lat: number, lng: number) => Qibla(new Coordinates(lat, lng));
 

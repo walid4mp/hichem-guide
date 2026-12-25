@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Lang } from "@/data/types";
+import type { Offsets } from "@/lib/content";
 
 export type LocationChoice =
   | { kind: "wilaya"; code: number }
@@ -12,6 +13,13 @@ interface Settings {
   theme: "light" | "dark" | null; // null follows the device
   location: LocationChoice;
   adhanAlert: boolean;
+  method: number | null; // null follows the chosen place
+  offsets: Offsets; // minutes added to each prayer
+  reminders: { prayers: boolean; friday: boolean; witr: boolean; lastThird: boolean };
+  dataSaver: boolean;
+  wifiOnly: boolean;
+  autoDownload: boolean;
+  quranFont: "uthmani" | "amiri" | "cairo";
   hijriOffset: number;
   chime: boolean;
   reciter: string;
@@ -30,6 +38,13 @@ export const useSettings = create<Settings>()(
       theme: null,
       location: { kind: "wilaya", code: 31 }, // Oran
       adhanAlert: false,
+      method: null,
+      offsets: {},
+      reminders: { prayers: false, friday: false, witr: false, lastThird: false },
+      dataSaver: false,
+      wifiOnly: true,
+      autoDownload: false,
+      quranFont: "uthmani",
       hijriOffset: 0,
       chime: true,
       reciter: "alafasy",

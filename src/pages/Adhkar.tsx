@@ -5,13 +5,14 @@ import {
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CopyShare, Empty, FavoriteButton, ListenButton, Page } from "@/components/common";
+import { GradingBadge } from "@/components/Grading";
 import { SpeechControls } from "@/components/SpeechControls";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/input";
 import { Card } from "@/components/ui/misc";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ADHKAR, type Dhikr, DHIKR_CATEGORIES } from "@/data/adhkar";
-import { formatSources, GRADES } from "@/data/sources";
+import { formatSources } from "@/data/sources";
 import { LOCALE, useT } from "@/lib/i18n";
 import { cn, dayKey, normalize } from "@/lib/utils";
 import { streak, useProgress } from "@/store/progress";
@@ -33,7 +34,7 @@ function DhikrCard({ item }: { item: Dhikr }) {
       <div className="p-4 sm:p-5">
         <p lang="ar" dir="rtl" className="arabic text-2xl leading-loose!">{item.text[0]}</p>
         {lang !== "ar" && <p className="mt-3 max-w-[70ch] text-muted-foreground">{pick(item.text)}</p>}
-        <p className="mt-3 text-sm"><span className="font-semibold text-gold-ink">{pick(GRADES[item.grade])}</span> <span className="text-muted-foreground">({sources})</span></p>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm"><GradingBadge info={{ text: item.text[0], status: item.grade, sources: item.sources, dorar: "needs_review", target: `dhikr:${item.id}` }} /><span className="text-muted-foreground">{sources}</span></div>
       </div>
       <div className="flex items-center gap-1 border-t p-2">
         <ListenButton compact id={`dhikr:${item.id}`} title={t("adhkar")} text={item.text[0]} lang="ar" />

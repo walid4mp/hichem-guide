@@ -16,6 +16,17 @@ export function headingFrom(e: Pick<IOSEvent, "webkitCompassHeading" | "absolute
   return null;
 }
 
+/**
+ * Moves the shown heading part of the way to the new reading, by the shorter side. Small jitters are nearly
+ * ignored and real turns are followed at once. The result is not wrapped to 0-360, so the dial never spins back.
+ */
+export function smoothHeading(shown: number | null, reading: number): number {
+  if (shown === null) return reading;
+  const turn = ((((reading - shown) % 360) + 540) % 360) - 180;
+  const share = Math.min(0.6, 0.08 + Math.abs(turn) / 60);
+  return shown + turn * share;
+}
+
 export function QiblaCompass() {
   const { t } = useT();
   const place = usePlace();
@@ -26,15 +37,32 @@ export function QiblaCompass() {
   useEffect(() => {
     if (state !== "waiting") return;
     let got = false;
+    let reading: number | null = null;
+    let shown: number | null = null;
+    let frame = 0;
+    // Sensors can report faster than the screen draws, so readings are taken once per frame, until the dial settles.
+    const draw = () => {
+      frame = 0;
+      if (reading === null) return;
+      const next = smoothHeading(shown, reading);
+      const settled = Math.abs(next - (shown ?? next)) < 0.05;
+      shown = next;
+      setHeading(next);
+      if (!settled) frame = requestAnimationFrame(draw);
+    };
     const on = (e: Event) => {
       const h = headingFrom(e as IOSEvent, screen.orientation?.angle ?? 0);
-      if (h !== null) { got = true; setHeading(h); }
+      if (h === null) return;
+      got = true;
+      reading = h;
+      frame ||= requestAnimationFrame(draw);
     };
     const timer = setTimeout(() => !got && setState("none"), 3000);
     addEventListener("deviceorientationabsolute", on);
     addEventListener("deviceorientation", on);
     return () => {
       clearTimeout(timer);
+      cancelAnimationFrame(frame);
       removeEventListener("deviceorientationabsolute", on);
       removeEventListener("deviceorientation", on);
     };
@@ -46,7 +74,7 @@ export function QiblaCompass() {
     const ok = D.requestPermission ? (await D.requestPermission().catch(() => "denied")) === "granted" : true;
     setState(ok ? "waiting" : "none");
   };
-  const off = heading === null ? null : Math.abs(((bearing - heading + 540) % 360) - 180);
+  const off = heading === null ? null : Math.abs(((((bearing - heading) % 360) + 540) % 360) - 180);
   const facing = off !== null && off <= 5;
   return (
     <Card className="text-center">

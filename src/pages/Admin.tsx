@@ -1,43 +1,27 @@
-import { Loader2, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
 import { Empty, ErrorNote, Page } from "@/components/common";
 import { DemoPanel } from "@/components/DemoPanel";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { SearchInput, Select, Textarea } from "@/components/ui/input";
+import { SearchInput, Select } from "@/components/ui/input";
 import { Card } from "@/components/ui/misc";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WILAYAS } from "@/data/places";
-import { type Backend, isOnline, type Kpis, PAGE_SIZE, type Profile, type StarLog, type UserFilter } from "@/lib/backend";
+import { type Backend, isOnline, type Kpis, MAX_GRANT, PAGE_SIZE, type Profile, type StarLog, type UserFilter } from "@/lib/backend";
 import { formatDuration, timeAgo, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
+import { useSearchParams } from "react-router-dom";
+import { AnnouncementPanel, HadithPanel, OverridePanel } from "./admin/Content";
+import { EditDialog } from "./admin/EditDialog";
+import { AuditPanel, HealthPanel, QueuePanel } from "./admin/Operations";
 
 function SendStar({ user, backend, onClose, onSent }: { user: Profile; backend: Backend; onClose: () => void; onSent: () => void }) {
   const { t } = useT();
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const send = async () => {
-    setBusy(true);
-    try {
-      await backend.awardStar(user.id, note);
-      toast.success(t("starSent"));
-      onSent();
-      onClose();
-    } catch {
-      toast.error(t("starFailed"));
-      setBusy(false);
-    }
-  };
   return (
-    <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent title={t("sendStarTo", { n: user.full_name ?? user.email ?? "" })} description={t("starPermanent")} className="sm:w-[min(28rem,92vw)]">
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-          <label className="block space-y-2"><span className="font-semibold">{t("starNote")}</span><Textarea rows={3} maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("starNotePh")} /></label>
-          <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={onClose}>{t("cancel")}</Button><Button type="submit" variant="gold" disabled={busy}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Star className="size-4 fill-current" />}{t("sendStar")}</Button></div>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <EditDialog title={t("sendStarTo", { n: user.full_name ?? user.email ?? "" })} description={t("starPermanent")} submitLabel={t("sendStar")} initial={{ stars: "1", event: "" }} onClose={onClose}
+      fields={[{ key: "stars", label: t("starsAmount"), kind: "number", min: 1, max: MAX_GRANT, required: true, dir: "ltr" }, { key: "event", label: t("relatedTo"), hint: t("starNotePh") }]}
+      onSubmit={async (v, reason) => { await backend.grantStars(user.id, Number(v.stars), reason, v.event.trim()); onSent(); }} />
   );
 }
 
@@ -47,6 +31,7 @@ function Dashboard({ backend }: { backend: Backend }) {
   const [data, setData] = useState<{ kpis: Kpis; users: { rows: Profile[]; total: number }; logs: StarLog[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [target, setTarget] = useState<Profile | null>(null);
+  const [voiding, setVoiding] = useState<StarLog | null>(null);
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((n) => n + 1), []);
 
@@ -129,26 +114,38 @@ function Dashboard({ backend }: { backend: Backend }) {
           <ol className="divide-y rounded-xl border bg-card">
             {logs.map((l) => (
               <li key={l.id} className="flex gap-3 p-4"><Star className="mt-1 size-4 shrink-0 fill-gold text-gold" />
-                <div className="min-w-0 flex-1"><p className="break-words"><strong>{l.user_name}</strong> <span className="text-muted-foreground">{t("from")} {l.admin_name ?? t("autoQuiz")}</span></p>{l.note && <p dir="auto" className="break-words">{l.note}</p>}</div>
+                <div className="min-w-0 flex-1"><p className="break-words"><strong>{l.user_name}</strong> <span className="text-muted-foreground">{t("from")} {l.admin_name ?? t("autoQuiz")}</span></p>{l.note && <p dir="auto" className={cn("break-words", l.voided_at && "line-through opacity-60")}>{l.note}</p>}
+                  {l.voided_at ? <p className="text-sm text-muted-foreground">{t("voided")}: <bdi>{l.void_reason}</bdi></p> : l.admin_id && <button type="button" className="min-h-9 text-sm font-semibold text-muted-foreground underline" onClick={() => setVoiding(l)}>{t("voidStar")}</button>}</div>
                 <time dateTime={l.created_at} className="shrink-0 text-sm text-muted-foreground">{timeAgo(l.created_at, lang)}</time>
               </li>
             ))}
           </ol>
         )}
       </section>
+      {voiding && <EditDialog title={t("voidStar")} description={t("voidHint")} submitLabel={t("voidStar")} onClose={() => setVoiding(null)} onSubmit={async (_, reason) => { await backend.voidStar(voiding.id, reason); refresh(); }} />}
       {target && <SendStar user={target} backend={backend} onClose={() => setTarget(null)} onSent={refresh} />}
     </div>
   );
 }
 
+const TABS = [
+  ["overview", Dashboard], ["hadithReview", HadithPanel], ["queues", QueuePanel], ["overrides", OverridePanel], ["announcements", AnnouncementPanel], ["auditLog", AuditPanel], ["health", HealthPanel],
+] as const;
+
 export default function Admin() {
   const { t } = useT();
+  const [params, setParams] = useSearchParams();
   const { status, profile, backend, demo } = useAuth();
   const allowed = profile?.role === "admin" && backend;
   return (
     <Page wide title={t("admin")}>
       {status === "loading" ? <div className="h-64 animate-pulse rounded-xl bg-muted" /> : allowed ? (
-        <div className="space-y-6">{demo && <DemoPanel />}<Dashboard backend={backend} /></div>
+        <div className="space-y-6">{demo && <DemoPanel />}
+          <Tabs value={params.get("tab") ?? "overview"} onValueChange={(tab) => setParams({ tab }, { replace: true })}>
+            <TabsList>{TABS.map(([k]) => <TabsTrigger key={k} value={k}>{t(k)}</TabsTrigger>)}</TabsList>
+            {TABS.map(([k, Panel]) => <TabsContent key={k} value={k}><Panel backend={backend} /></TabsContent>)}
+          </Tabs>
+        </div>
       ) : <div className="space-y-5"><Empty>{t("noAccess")}</Empty><DemoPanel /></div>}
     </Page>
   );

@@ -5,6 +5,9 @@ import {
 import { Component, type ReactNode, Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useHeartbeat } from "@/hooks/useHeartbeat";
+import { useFocusMode } from "@/store/ui";
+import { usePublic } from "@/store/content";
+import { useReminders } from "@/hooks/useReminders";
 import { useNow } from "@/hooks/useNow";
 import { useAdhanAlert } from "@/hooks/usePrayer";
 import { gregorianDate, hijriDate } from "@/lib/dates";
@@ -15,6 +18,7 @@ import { useWeather, type Weather } from "@/lib/weather";
 import { useAuth } from "@/store/auth";
 import { usePlayer } from "@/store/player";
 import { isDark, useSettings } from "@/store/settings";
+import { NowPlaying } from "./NowPlaying";
 import { ErrorNote, Khatam, StarBadge } from "./common";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "./ui/dialog";
@@ -133,7 +137,7 @@ const RATES = [0.75, 1, 1.25, 1.5];
 
 function MiniPlayer() {
   const { t, dir } = useT();
-  const { mode, status, title, label, progress, toggle, next, previous, stop, setRate } = usePlayer();
+  const { mode, status, title, label, progress, sleepAt, toggle, next, previous, stop, setRate } = usePlayer();
   const rate = useSettings((s) => (mode === "speech" ? s.speechRate : s.audioRate));
   if (mode === "idle") return null;
   const flip = dir === "rtl" ? "-scale-x-100" : "";
@@ -141,10 +145,13 @@ function MiniPlayer() {
     <section aria-label={title} className="border-t bg-card">
       <div className="h-1 bg-muted"><div className="h-full bg-gold transition-[width]" style={{ width: `${progress * 100}%` }} /></div>
       <div className="mx-auto flex max-w-6xl items-center gap-1 px-3 py-2">
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-bold">{title}</div>
-          {label && <div className="truncate text-xs text-muted-foreground">{label}</div>}
-        </div>
+        <Dialog>
+          <DialogTrigger aria-label={`${t("nowPlaying")}: ${title}`} className="min-h-10 min-w-0 flex-1 rounded-lg text-start">
+            <span className="flex items-center gap-1.5 text-sm font-bold"><span className="truncate">{title}</span>{sleepAt && <Moon className="size-3.5 shrink-0 text-gold" aria-label={t("sleepTimer")} />}</span>
+            {label && <span className="block truncate text-xs text-muted-foreground">{label}</span>}
+          </DialogTrigger>
+          <NowPlaying />
+        </Dialog>
         <Button variant="ghost" size="iconSm" className="w-12 text-sm tabular-nums" aria-label={`${t("speed")} ${rate}`} onClick={() => setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length])}><bdi>{rate}×</bdi></Button>
         <Button variant="ghost" size="iconSm" aria-label={t("previous")} onClick={previous}><SkipBack className={cn("size-4", flip)} /></Button>
         <Button size="icon" className={cn("rounded-full", status === "loading" && "animate-pulse")} aria-label={t(status === "paused" ? "play" : "pause")} onClick={toggle}>
@@ -176,16 +183,21 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 export function Layout() {
   useHeartbeat();
   useAdhanAlert();
+  useReminders();
+  const focus = useFocusMode((s) => s.on);
+  useEffect(() => { void usePublic.getState().refresh(); }, []);
   const { pathname } = useLocation();
   // Braces matter: some browsers return a promise from scrollTo, which React would treat as a cleanup function.
   useEffect(() => { scrollTo(0, 0); }, [pathname]);
+  // Quiet reading belongs to the reader, so leaving it brings the menus back.
+  useEffect(() => { if (!pathname.startsWith("/quran/")) useFocusMode.getState().setOn(false); }, [pathname]);
   return (
     <div className="flex min-h-dvh">
-      <Sidebar />
+      {!focus && <Sidebar />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header />
-        <main className="flex-1 px-4 py-6 sm:px-6"><ErrorBoundary key={pathname}><Suspense fallback={<div className="mx-auto h-64 max-w-3xl animate-pulse rounded-xl bg-muted" />}><Outlet /></Suspense></ErrorBoundary></main>
-        <div className="sticky bottom-0 z-40"><MiniPlayer /><BottomNav /></div>
+        {!focus && <Header />}
+        <main className={cn("flex-1 px-4 py-6 sm:px-6", focus && "pt-[calc(var(--safe-top)+1rem)] pb-[calc(var(--safe-bottom)+1rem)]")}><ErrorBoundary key={pathname}><Suspense fallback={<div className="mx-auto h-64 max-w-3xl animate-pulse rounded-xl bg-muted" />}><Outlet /></Suspense></ErrorBoundary></main>
+        <div className="sticky bottom-0 z-40"><MiniPlayer />{!focus && <BottomNav />}</div>
       </div>
     </div>
   );

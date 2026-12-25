@@ -1,4 +1,4 @@
-import { CITIES, type Place, TOWNS, WILAYAS } from "@/data/places";
+import { CITIES, MOROCCO, type Place, TOWNS, WILAYAS } from "@/data/places";
 import type { LocationChoice } from "@/store/settings";
 import { useSettings } from "@/store/settings";
 
@@ -13,12 +13,12 @@ export function distanceKm(aLat: number, aLng: number, bLat: number, bLng: numbe
 /** Resolves the saved choice to coordinates, a time zone and a calculation method. */
 export function resolvePlace(choice: LocationChoice): Place & { near?: boolean } {
   if (choice.kind === "wilaya") return WILAYAS.find((w) => w.code === choice.code) ?? WILAYAS[30];
-  if (choice.kind === "city") return [...TOWNS, ...CITIES].find((c) => c.id === choice.id) ?? WILAYAS[30];
+  if (choice.kind === "city") return [...TOWNS, ...MOROCCO, ...CITIES].find((c) => c.id === choice.id) ?? WILAYAS[30];
 
   const { lat, lng } = choice;
   let nearest: Place = WILAYAS[0];
   let best = Infinity;
-  for (const p of [...WILAYAS, ...TOWNS, ...CITIES]) {
+  for (const p of [...WILAYAS, ...TOWNS, ...MOROCCO, ...CITIES]) {
     const d = distanceKm(lat, lng, p.lat, p.lng);
     if (d < best) { best = d; nearest = p; }
   }

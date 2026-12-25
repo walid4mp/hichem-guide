@@ -39,11 +39,13 @@ describe("stars only go up", () => {
 describe("demo backend follows the database rules", () => {
   beforeEach(() => localStorage.clear());
   it("only lets an admin award, and logs it", async () => {
-    await expect(demoBackend(DEMO_IDS.user).awardStar(DEMO_IDS.user, "")).rejects.toThrow(/admin/);
+    await expect(demoBackend(DEMO_IDS.user).grantStars(DEMO_IDS.user, 1, "reason", "")).rejects.toThrow(/admin/);
     const admin = demoBackend(DEMO_IDS.admin);
     const before = (await admin.profile(DEMO_IDS.user)).stars_count;
-    expect(await admin.awardStar(DEMO_IDS.user, "أحسنت")).toBe(before + 1);
-    expect((await admin.logs())[0]).toMatchObject({ user_id: DEMO_IDS.user, note: "أحسنت" });
+    expect(await admin.grantStars(DEMO_IDS.user, 2, "أحسنت", "ختمة")).toBe(before + 2);
+    await expect(admin.grantStars(DEMO_IDS.user, -1, "reason", "")).rejects.toThrow(/Invalid/);
+    expect((await admin.auditLogs())[0]).toMatchObject({ action_type: "GRANT_STARS", reason: "أحسنت", source_reference: "ختمة" });
+    expect((await admin.logs())[0]).toMatchObject({ user_id: DEMO_IDS.user, note: "+2 أحسنت" });
   });
   it("allows one graded quiz a day", async () => {
     const b = demoBackend(DEMO_IDS.user);

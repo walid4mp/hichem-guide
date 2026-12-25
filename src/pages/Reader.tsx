@@ -1,4 +1,4 @@
-import { Bookmark, BookText, ChevronLeft, ChevronRight, Minus, Play, Plus, Settings2 } from "lucide-react";
+import { Bookmark, BookText, ChevronLeft, ChevronRight, Minus, MoonStar, Play, Plus, Settings2, X } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -7,16 +7,20 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/input";
 import { SettingRow } from "@/components/ui/misc";
+import { useMushafs } from "@/components/ReciterLibrary";
 import { useSurahName } from "@/components/VersePassage";
 import { SURAHS } from "@/data/surahs";
 import { useLoad } from "@/lib/fetch";
 import { useT, verseCount } from "@/lib/i18n";
-import { defaultTranslation, libraryTrack, loadLibrary, loadVerses, RECITERS, type Scope, TRANSLATIONS, type Verse, verseTrack } from "@/lib/quran";
+import { defaultTranslation, loadVerses, recordingOf, recordingTrack, RECITERS, type Scope, TRANSLATIONS, type Verse, verseTrack } from "@/lib/quran";
 import { cn } from "@/lib/utils";
 import { usePlayer } from "@/store/player";
 import { useProgress } from "@/store/progress";
 import { useSettings } from "@/store/settings";
+import { useFocusMode } from "@/store/ui";
 
+/** Marks a font lacks fall back to Amiri Quran. */
+const FONTS = { uthmani: undefined, amiri: "Amiri, 'Amiri Quran'", cairo: "'Cairo Variable', 'Amiri Quran'" };
 const LIMITS: Record<Scope, number> = { surah: 114, juz: 30, hizb: 60 };
 
 function ReciterSelect({ id }: { id?: string }) {
@@ -26,12 +30,12 @@ function ReciterSelect({ id }: { id?: string }) {
 }
 
 function ReaderSettings({ surah }: { surah: number | null }) {
-  const { t, lang } = useT();
-  const { quranSize, translation, set } = useSettings();
+  const { t, lang, sep } = useT();
+  const { quranSize, quranFont, translation, set } = useSettings();
   const [open, setOpen] = useState(false);
   const [libId, setLibId] = useState("");
   const name = useSurahName();
-  const library = useLoad(open && surah ? `library:${lang}` : null, () => loadLibrary(lang));
+  const library = useMushafs(open && !!surah);
   const available = library.data?.filter((r) => surah && r.surahs.has(surah)) ?? [];
   const chosen = available.find((r) => r.id === libId) ?? available[0];
   return (
@@ -46,6 +50,9 @@ function ReaderSettings({ surah }: { surah: number | null }) {
               <Button variant="outline" size="iconSm" aria-label={`${t("fontSize")} +`} disabled={quranSize >= 48} onClick={() => set({ quranSize: quranSize + 4 })}><Plus className="size-4" /></Button>
             </div>
           </SettingRow>
+          <label className="block space-y-2"><span className="font-semibold">{t("quranFont")}</span>
+            <Select value={quranFont} onChange={(e) => set({ quranFont: e.target.value as typeof quranFont })}><option value="uthmani">{t("fontUthmani")}</option><option value="amiri">{t("fontAmiri")}</option><option value="cairo">{t("fontCairo")}</option></Select>
+          </label>
           <label className="block space-y-2"><span className="font-semibold">{t("translation")}</span>
             <Select value={translation ?? defaultTranslation(lang)} onChange={(e) => set({ translation: e.target.value })}>
               <option value="">{t("noTranslation")}</option>{TRANSLATIONS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
@@ -59,8 +66,8 @@ function ReaderSettings({ surah }: { surah: number | null }) {
               <Async state={library} lines={1}>
                 {() => chosen ? (
                   <div className="flex gap-2">
-                    <Select wrapperClassName="flex-1" aria-label={t("reciter")} value={chosen.id} onChange={(e) => setLibId(e.target.value)}>{available.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select>
-                    <Button onClick={() => { usePlayer.getState().playTracks(name(surah), [libraryTrack(chosen, surah)]); setOpen(false); }}><Play className="size-4" />{t("play")}</Button>
+                    <Select wrapperClassName="flex-1" aria-label={t("reciter")} value={chosen.id} onChange={(e) => setLibId(e.target.value)}>{available.map((r) => <option key={r.id} value={r.id}>{r.reciter}{sep}{r.riwayaName}</option>)}</Select>
+                    <Button onClick={() => { usePlayer.getState().playTracks(name(surah), [recordingTrack(recordingOf(chosen, surah), sep)]); setOpen(false); }}><Play className="size-4" />{t("play")}</Button>
                   </div>
                 ) : <p>{t("noResults")}</p>}
               </Async>
@@ -74,13 +81,13 @@ function ReaderSettings({ surah }: { surah: number | null }) {
 
 function VerseRow({ verse, onPlay }: { verse: Verse; onPlay: () => void }) {
   const { t } = useT();
-  const size = useSettings((s) => s.quranSize);
+  const { quranSize: size, quranFont } = useSettings();
   const key = `${verse.surah}:${verse.ayah}`;
   const active = usePlayer((s) => s.activeKey === key);
   const saved = useProgress((s) => s.bookmark?.surah === verse.surah && s.bookmark.ayah === verse.ayah);
   return (
     <li id={verse.ayah === 0 ? undefined : `v${verse.surah}-${verse.ayah}`} className={cn("scroll-mt-20 px-3 py-4 transition-colors sm:px-5", active && "bg-accent")} aria-current={active || undefined}>
-      <p lang="ar" dir="rtl" className="quran" style={{ fontSize: size }}>
+      <p lang="ar" dir="rtl" className="quran" style={{ fontSize: size, fontFamily: FONTS[quranFont] }}>
         {verse.text} <Khatam className="align-middle font-sans leading-none">{verse.ayah}</Khatam>
       </p>
       {verse.translation && <p dir="auto" className="mt-2 max-w-[70ch] text-muted-foreground">{verse.translation}</p>}
@@ -121,6 +128,33 @@ function ReaderView({ scope, n }: { scope: Scope; n: number }) {
     if (activeKey) document.getElementById(`v${activeKey.replace(":", "-")}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [activeKey]);
 
+  const focus = useFocusMode((s) => s.on);
+  const { setOn } = useFocusMode.getState();
+  // The screen stays on while reading quietly. Phones release the lock when the app is hidden, so it is taken again on return.
+  useEffect(() => {
+    if (!focus || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let live = true;
+    const take = () => { if (document.visibilityState === "visible") navigator.wakeLock.request("screen").then((l) => { if (live) lock = l; else void l.release(); }, () => {}); };
+    take();
+    document.addEventListener("visibilitychange", take);
+    return () => { live = false; document.removeEventListener("visibilitychange", take); void lock?.release(); };
+  }, [focus]);
+  // Remembers the verse at the top of the screen, so reading resumes there without a bookmark.
+  useEffect(() => {
+    if (!verses) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const save = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const top = verses.find((v) => (document.getElementById(`v${v.surah}-${v.ayah}`)?.getBoundingClientRect().bottom ?? 0) > 120);
+        if (top) useProgress.getState().setLast(top.surah, top.ayah);
+      }, 400);
+    };
+    addEventListener("scroll", save, { passive: true });
+    return () => { clearTimeout(timer); removeEventListener("scroll", save); };
+  }, [verses]);
+
   const play = (from: number) => {
     if (!verses) return;
     usePlayer.getState().playTracks(title, verses.map((v) => verseTrack(reciter, v.surah, v.ayah, `${surahName(v.surah)}${sep}${t("ayah")} ${v.ayah}`)), from);
@@ -135,9 +169,10 @@ function ReaderView({ scope, n }: { scope: Scope; n: number }) {
           <h1 className="truncate text-2xl font-extrabold">{title}</h1>
           {scope === "surah" && <p className="truncate text-sm text-muted-foreground">{t(SURAHS[n - 1].meccan ? "meccan" : "medinan")}{sep}{verseCount(SURAHS[n - 1].verses, lang)}</p>}
         </div>
+        <Button variant="outline" size="icon" aria-label={t(focus ? "exitFocus" : "focusMode")} aria-pressed={focus} onClick={() => setOn(!focus)}>{focus ? <X className="size-5" /> : <MoonStar className="size-5" />}</Button>
         <ReaderSettings surah={scope === "surah" ? n : null} />
       </div>
-      <div className="mb-5 flex flex-col gap-2 sm:flex-row">
+      <div className={cn("mb-5 flex flex-col gap-2 sm:flex-row", focus && "hidden")}>
         <div className="min-w-0 flex-1"><ReciterSelect /></div>
         <Button disabled={!verses} onClick={() => play(0)}><Play className="size-4" />{t("playAll")}</Button>
       </div>

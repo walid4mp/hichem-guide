@@ -2,6 +2,7 @@ import { Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Async, CopyShare, Empty, ListenButton, Page } from "@/components/common";
+import { GradingBadge } from "@/components/Grading";
 import { SpeechControls } from "@/components/SpeechControls";
 import { Button } from "@/components/ui/button";
 import { SearchInput, Select } from "@/components/ui/input";
@@ -9,7 +10,10 @@ import { Card } from "@/components/ui/misc";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AQEEDAH, FIQH, FIQH_TOPICS, type Lesson } from "@/data/fiqh";
 import { HADITH_BOOKS } from "@/data/hadithBooks";
-import { formatSources, GRADES } from "@/data/sources";
+import { formatSources } from "@/data/sources";
+import type { HadithRow } from "@/lib/content";
+import { translate } from "@/lib/i18n";
+import { usePublic } from "@/store/content";
 import { useLoad } from "@/lib/fetch";
 import { type Collection, type Hadith as H, loadCollection, loadSection } from "@/lib/hadith";
 import { useT } from "@/lib/i18n";
@@ -18,14 +22,17 @@ import { normalize } from "@/lib/utils";
 const PAGE = 20;
 
 function HadithCard({ item, collection }: { item: H; collection: Collection }) {
-  const { t, lang, pick } = useT();
+  const { t, lang } = useT();
   const ref = `${t(collection)} ${item.n}`;
   return (
     <Card>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-bold">{ref}</h3>
         {/* Everything in the two Sahihs is sahih. An-Nawawi's selection cites its own source in each hadith. */}
-        {collection !== "nawawi" && <span className="text-sm font-semibold text-gold-ink">{pick(GRADES.sahih)}</span>}
+        <GradingBadge info={{
+          text: item.ar, target: `hadith:${collection}:${item.id}`, dorar: "needs_review", book: ref,
+          ...(collection === "nawawi" ? { status: "unverified", notes: [translate("ar", "nawawiNote"), translate("en", "nawawiNote"), translate("fr", "nawawiNote")] } : { status: "sahih", sources: [[collection, item.n]] }),
+        }} />
       </div>
       <p lang="ar" dir="rtl" className="arabic text-xl">{item.ar}</p>
       {item.tr && <p className="mt-3 max-w-[70ch] whitespace-pre-line text-muted-foreground">{item.tr}</p>}
@@ -74,6 +81,40 @@ function CollectionView({ collection }: { collection: Collection }) {
   );
 }
 
+/** Hadiths checked and published by the admins, each with its full grading record. */
+function ReviewedHadiths() {
+  const { t, sep } = useT();
+  const hadiths = usePublic((s) => s.hadiths);
+  const [query, setQuery] = useState("");
+  const q = normalize(query);
+  const found = hadiths.filter((h) => !q || normalize([h.text_ar, h.primary_book, h.book_ref, h.narrator_companion].join(" ")).includes(q));
+  if (!hadiths.length) return <Empty>{t("noReviewed")}</Empty>;
+  return (
+    <div className="space-y-4">
+      <SearchInput label={t("search")} value={query} onChange={(e) => setQuery(e.target.value)} />
+      {!found.length && <Empty>{t("noResults")}</Empty>}
+      {found.map((h) => <ReviewedCard key={h.id} h={h} sep={sep} />)}
+    </div>
+  );
+}
+export function ReviewedCard({ h, sep }: { h: HadithRow; sep: string }) {
+  const { t } = useT();
+  const book = [h.primary_book, h.book_ref].filter(Boolean).join(sep);
+  const weak = h.grading_status === "daif" || h.grading_status === "mawdu";
+  return (
+    <Card>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{book}</h3>
+        <GradingBadge info={{ text: h.text_ar, status: h.grading_status, book, narrator: h.narrator_companion, verifier: h.verifier_name, dorar: h.dorar_status, dorarUrl: h.dorar_source_url, notes: h.dorar_notes, target: `reviewed:${h.id}` }} />
+      </div>
+      {weak && <p className="mb-2 text-sm font-semibold text-destructive">{t(h.grading_status === "daif" ? "weakWarning" : "mawduWarning")}</p>}
+      <p lang="ar" dir="rtl" className="arabic text-xl">{h.text_ar}</p>
+      <div className="mt-3 flex items-center gap-1"><ListenButton id={`reviewed:${h.id}`} title={book} text={h.text_ar} lang="ar" />
+        {/* A shared weak hadith must carry its warning with it. */}
+        <CopyShare text={`${h.text_ar}\n(${book}${sep}${t(h.grading_status === "sahih" || h.grading_status === "hasan" ? "reviewed" : h.grading_status)})`} /></div>
+    </Card>
+  );
+}
+
 function LessonCard({ lesson }: { lesson: Lesson }) {
   const { t, lang, pick, sep } = useT();
   const text = lesson.points.map(pick);
@@ -93,8 +134,9 @@ export default function Hadith() {
   return (
     <Page title={t("hadithFiqh")} action={<SpeechControls />}>
       <Tabs value={params.get("tab") ?? "nawawi"} onValueChange={(tab) => setParams({ tab }, { replace: true })}>
-        <TabsList>{(["nawawi", "bukhari", "muslim", "fiqh", "aqeedah"] as const).map((k) => <TabsTrigger key={k} value={k}>{t(k)}</TabsTrigger>)}</TabsList>
+        <TabsList>{(["nawawi", "bukhari", "muslim", "reviewed", "fiqh", "aqeedah"] as const).map((k) => <TabsTrigger key={k} value={k}>{t(k)}</TabsTrigger>)}</TabsList>
         {(["nawawi", "bukhari", "muslim"] as const).map((c) => <TabsContent key={c} value={c}><CollectionView collection={c} /></TabsContent>)}
+        <TabsContent value="reviewed"><ReviewedHadiths /></TabsContent>
         <TabsContent value="fiqh">
           <p className="mb-5 rounded-xl bg-muted p-4 text-sm">{t("fiqhNote")}</p>
           <div className="space-y-8">{FIQH_TOPICS.map((topic) => <section key={topic.id}><h2 className="mb-3 text-xl font-bold">{pick(topic.name)}</h2><div className="space-y-4">{FIQH.filter((l) => l.topic === topic.id).map((l) => <LessonCard key={l.id} lesson={l} />)}</div></section>)}</div>

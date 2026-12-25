@@ -2,7 +2,9 @@ import { Check, Lock, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Async, CopyShare, Khatam, Page } from "@/components/common";
+import { Zakat } from "@/components/Zakat";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/input";
 import { Card, Progress } from "@/components/ui/misc";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QUIZ } from "@/data/quiz";
@@ -15,16 +17,24 @@ import { useLoad } from "@/lib/fetch";
 import { useT } from "@/lib/i18n";
 import { cn, dayKey } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
-import { streak, useProgress } from "@/store/progress";
+import { usePublic } from "@/store/content";
+import { streak, useProgress, wirdTarget } from "@/store/progress";
 
 function Khatma() {
   const { t } = useT();
-  const { khatma, khatmasDone, toggleJuz, newKhatma } = useProgress();
+  const { khatma, khatmasDone, toggleJuz, newKhatma, wird, setWird } = useProgress();
+  const upTo = wird && wirdTarget(wird);
   const full = khatma.length === 30;
   return (
     <Card>
       <div className="mb-2 flex items-baseline justify-between gap-3"><h2 className="text-lg font-bold">{t("khatmaProgress", { n: khatma.length })}</h2><span className="text-sm text-muted-foreground">{t("khatmas")}: {khatmasDone}</span></div>
       <Progress value={khatma.length / 30} label={t("khatma")} className="mb-5" />
+      <div className="mb-5 space-y-2 rounded-xl border p-3">
+        <label className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{t("wirdPlan")}</span>
+          <Select wrapperClassName="w-36" value={wird?.days ?? ""} onChange={(e) => setWird(+e.target.value || null)}><option value="">{t("wirdNone")}</option>{[10, 15, 30, 60, 90].map((n) => <option key={n} value={n}>{t("days", { n })}</option>)}</Select>
+        </label>
+        {upTo && <p role="status">{khatma.length >= upTo ? <span className="inline-flex items-center gap-1 font-bold text-primary"><Check className="size-4" />{t("wirdOnTrack")}</span> : t("wirdToday", { n: upTo })}</p>}
+      </div>
       {full && <div className="mb-5 rounded-xl bg-accent p-4 text-center"><p className="mb-3 font-bold">{t("khatmaDone")}</p><Button onClick={newKhatma}>{t("newKhatma")}</Button></div>}
       <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
         {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => {
@@ -61,6 +71,8 @@ function Tasbeeh() {
       <div className="flex flex-wrap items-center justify-center gap-2">
         <span className="font-semibold">{t("target")}</span>
         {[33, 99, 100].map((n) => <Button key={n} size="sm" variant={n === target ? "default" : "outline"} aria-pressed={n === target} onClick={() => setTasbeeh({ target: n, count: 0 })}>{n}</Button>)}
+        <Input type="number" inputMode="numeric" min={1} max={10000} className="h-9 w-28" placeholder={t("customTarget")} aria-label={t("customTarget")} value={[33, 99, 100].includes(target) ? "" : target}
+          onChange={(e) => { const n = Math.floor(+e.target.value); if (n >= 1 && n <= 10000) setTasbeeh({ target: n, count: 0 }); }} />
         <Button size="iconSm" variant="ghost" aria-label={t("reset")} onClick={() => setTasbeeh({ count: 0 })}><RotateCcw className="size-4" /></Button>
       </div>
     </Card>
@@ -164,7 +176,10 @@ function Challenges() {
   const { t, pick } = useT();
   const { challenges, toggleChallenge } = useProgress();
   const start = Math.floor(new Date(`${dayKey()}T00:00:00Z`).getTime() / 86400000) * 3;
-  const today = [0, 1, 2].map((i) => CHALLENGES[(start + i) % CHALLENGES.length]);
+  const overrides = usePublic((s) => s.overrides);
+  // Challenges added by the admins come after the day's three.
+  const added = overrides.filter((o) => o.kind === "challenge").map(({ id, data: d }) => ({ id: `x-${id}`, text: [String(d.ar), String(d.en || d.ar), String(d.fr || d.ar)] as const }));
+  const today = [...[0, 1, 2].map((i) => CHALLENGES[(start + i) % CHALLENGES.length]), ...added];
   const done = challenges[dayKey()] ?? [];
   return (
     <Card>
@@ -231,7 +246,7 @@ function Quotes() {
   );
 }
 
-const TABS = [["khatma", Khatma], ["tasbeeh", Tasbeeh], ["quiz", Quiz], ["challenges", Challenges], ["badges", Badges], ["quotes", Quotes]] as const;
+const TABS = [["khatma", Khatma], ["tasbeeh", Tasbeeh], ["quiz", Quiz], ["challenges", Challenges], ["badges", Badges], ["zakat", Zakat], ["quotes", Quotes]] as const;
 export default function Worship() {
   const { t } = useT();
   const [params, setParams] = useSearchParams();

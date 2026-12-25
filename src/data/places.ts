@@ -37,6 +37,22 @@ export const WILAYAS: Wilaya[] = W.map(([code, ar, latin, lat, lng]) => ({
 /** Algerian towns offered next to the wilayas. */
 export const TOWNS: Place[] = [
   { id: "bir-el-djir", name: ["بئر الجير (وهران)", "Bir El Djir (Oran)", "Bir El Djir (Oran)"], lat: 35.72, lng: -0.545, tz: DZ, method: ALGERIA_METHOD },
+  { id: "kolea", name: ["القليعة (تيبازة)", "Koléa (Tipaza)", "Koléa (Tipaza)"], lat: 36.639, lng: 2.768, tz: DZ, method: ALGERIA_METHOD },
+];
+
+/** Method 21: Moroccan Ministry of Habous (Fajr 19°, Isha 17°). */
+const MA = { tz: "Africa/Casablanca", method: 21 };
+export const MOROCCO: Place[] = [
+  { id: "casablanca", name: ["الدار البيضاء", "Casablanca", "Casablanca"], lat: 33.573, lng: -7.59, ...MA },
+  { id: "rabat", name: ["الرباط", "Rabat", "Rabat"], lat: 34.021, lng: -6.841, ...MA },
+  { id: "fes", name: ["فاس", "Fes", "Fès"], lat: 34.033, lng: -5.0, ...MA },
+  { id: "marrakesh", name: ["مراكش", "Marrakesh", "Marrakech"], lat: 31.63, lng: -7.989, ...MA },
+  { id: "tangier", name: ["طنجة", "Tangier", "Tanger"], lat: 35.76, lng: -5.834, ...MA },
+  { id: "agadir", name: ["أكادير", "Agadir", "Agadir"], lat: 30.428, lng: -9.598, ...MA },
+  { id: "meknes", name: ["مكناس", "Meknes", "Meknès"], lat: 33.894, lng: -5.547, ...MA },
+  { id: "oujda", name: ["وجدة", "Oujda", "Oujda"], lat: 34.681, lng: -1.908, ...MA },
+  { id: "tetouan", name: ["تطوان", "Tetouan", "Tétouan"], lat: 35.578, lng: -5.368, ...MA },
+  { id: "laayoune", name: ["العيون", "Laayoune", "Laâyoune"], lat: 27.154, lng: -13.203, ...MA },
 ];
 
 export const CITIES: Place[] = [
@@ -44,7 +60,6 @@ export const CITIES: Place[] = [
   { id: "madinah", name: ["المدينة المنورة", "Madinah", "Médine"], lat: 24.4672, lng: 39.6112, tz: "Asia/Riyadh", method: 4 },
   { id: "jerusalem", name: ["القدس", "Jerusalem", "Jérusalem"], lat: 31.778, lng: 35.235, tz: "Asia/Jerusalem", method: 3 },
   { id: "tunis", name: ["تونس", "Tunis", "Tunis"], lat: 36.806, lng: 10.181, tz: "Africa/Tunis", method: 18 },
-  { id: "casablanca", name: ["الدار البيضاء", "Casablanca", "Casablanca"], lat: 33.573, lng: -7.59, tz: "Africa/Casablanca", method: 21 },
   { id: "tripoli", name: ["طرابلس", "Tripoli", "Tripoli"], lat: 32.887, lng: 13.191, tz: "Africa/Tripoli", method: 3 },
   { id: "cairo", name: ["القاهرة", "Cairo", "Le Caire"], lat: 30.044, lng: 31.236, tz: "Africa/Cairo", method: 5 },
   { id: "istanbul", name: ["إسطنبول", "Istanbul", "Istanbul"], lat: 41.008, lng: 28.978, tz: "Europe/Istanbul", method: 13 },

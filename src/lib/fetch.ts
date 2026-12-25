@@ -8,6 +8,16 @@ async function fetchOnce(url: string, timeout: number): Promise<Response> {
   return res;
 }
 
+/** Reads a saved response without going to the network. */
+export async function getCached<T>(url: string): Promise<T | null> {
+  try {
+    const hit = "caches" in globalThis ? await (await caches.open(CACHE)).match(url) : null;
+    return hit ? await hit.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Fetches JSON from the first URL that answers. Scripture never changes, so good responses are kept
  * in the Cache API and later visits work offline.

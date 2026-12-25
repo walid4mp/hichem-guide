@@ -10,6 +10,7 @@ import { Toaster } from "sonner";
 import { Empty } from "./components/common";
 import { ErrorBoundary, Layout } from "./components/Layout";
 import { useT } from "./lib/i18n";
+import { native } from "./lib/offline";
 import Home from "./pages/Home";
 import { applyAppearance, isDark, useSettings } from "./store/settings";
 
@@ -63,5 +64,7 @@ function App() {
     </BrowserRouter>
   );
 }
+
+if (import.meta.env.PROD && !native && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); // the site works without it, only not offline
 
 createRoot(document.getElementById("root")!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>);

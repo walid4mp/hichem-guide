@@ -1,21 +1,32 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { chime } from "@/lib/celebrate";
+import { addOffsets, cleanOffsets } from "@/lib/content";
 import { useLoad } from "@/lib/fetch";
 import { translate } from "@/lib/i18n";
 import { usePlace } from "@/lib/location";
-import { dateIn, loadWeek, nextPrayer } from "@/lib/prayer";
+import { applyOffsets, dateIn, loadWeek, nextPrayer } from "@/lib/prayer";
+import { usePublic } from "@/store/content";
 import { usePlayer } from "@/store/player";
 import { useSettings } from "@/store/settings";
 import { useNow } from "./useNow";
 
 /** This week's times for the chosen place. Reloads by itself when the date changes there. */
 export function usePrayerWeek() {
-  const place = usePlace();
+  const base = usePlace();
+  const { method, offsets } = useSettings();
+  const overrides = usePublic((s) => s.overrides);
+  const place = method ? { ...base, method } : base;
   const minute = useNow(30_000);
   const today = dateIn(place.tz, minute);
   const week = useLoad(`${place.lat},${place.lng},${place.method},${today}`, () => loadWeek(place));
-  return { place, today, days: week.data?.days, offline: week.data?.offline ?? false };
+  // An admin's correction for the city applies first, then the person's own minutes.
+  const cityFix = overrides.find((o) => o.kind === "prayer_offset" && o.target === place.id);
+  const days = useMemo(() => {
+    const total = addOffsets(cityFix ? cleanOffsets(cityFix.data) : {}, offsets);
+    return week.data?.days.map((d) => applyOffsets(d, total));
+  }, [week.data, cityFix, offsets]);
+  return { place, today, days, offline: week.data?.offline ?? false };
 }
 
 const ADHAN = ["https://cdn.aladhan.com/audio/adhans/a1.mp3", "https://cdn.islamic.network/adhans/a1.mp3"];

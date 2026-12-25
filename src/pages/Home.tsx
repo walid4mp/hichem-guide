@@ -1,5 +1,6 @@
-import { BookHeart, BookOpen, BookText, ChevronLeft, ChevronRight, HandHeart, Landmark, ScrollText, Trophy } from "lucide-react";
+import { Bookmark, BookHeart, BookOpen, BookText, ChevronLeft, ChevronRight, HandHeart, Landmark, ScrollText, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
+import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { PrayerArc } from "@/components/PrayerArc";
 import { useSurahName, VersePassage } from "@/components/VersePassage";
 import { SURAHS } from "@/data/surahs";
@@ -56,7 +57,9 @@ const LINKS: { to: string; key: TKey; icon: typeof Landmark }[] = [
 export default function Home() {
   const { t, dir, sep } = useT();
   const name = useSurahName();
-  const bookmark = useProgress((s) => s.bookmark);
+  // Reading resumes where it last stopped. A bookmark set by hand elsewhere keeps its own link.
+  const { last, bookmark: marked } = useProgress();
+  const bookmark = last ?? marked;
   const Go = dir === "rtl" ? ChevronLeft : ChevronRight;
   const hour = new Date().getHours();
   const when = hour >= 4 && hour < 12 ? "morning" : hour >= 15 && hour < 21 ? "evening" : hour >= 21 || hour < 4 ? "sleep" : "prophetic";
@@ -64,6 +67,7 @@ export default function Home() {
   const row = "flex min-h-20 min-w-0 items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-primary";
   return (
     <div className="mx-auto max-w-4xl space-y-6">
+      <AnnouncementBanner />
       <h1 className="sr-only">{t("appName")}</h1>
       <PrayerHero />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -75,6 +79,9 @@ export default function Home() {
           </span>
           <Go className="size-5 shrink-0" />
         </Link>
+        {marked && last && (marked.surah !== last.surah || marked.ayah !== last.ayah) && (
+          <Link to={`/quran/surah/${marked.surah}#v${marked.ayah}`} className="flex min-h-11 items-center gap-2 px-1 font-semibold text-primary sm:order-last"><Bookmark className="size-4 fill-gold text-gold" />{t("bookmark")}: {name(marked.surah)} {marked.ayah}</Link>
+        )}
         <Link to={`/adhkar?c=${when}`} className={row}>
           <HandHeart className="size-14 shrink-0 rounded-lg bg-muted p-3.5 text-primary" />
           <span className="min-w-0 flex-1 font-bold">{t("todaysAdhkar")}</span>

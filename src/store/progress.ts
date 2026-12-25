@@ -6,6 +6,8 @@ export interface DayStats { count: number; completed: number }
 
 interface Progress {
   bookmark: { surah: number; ayah: number } | null;
+  last: { surah: number; ayah: number } | null; // where reading stopped, kept without asking
+  wird: { days: number; start: string } | null;
   versesRead: Record<string, number>; // day → surahs opened, drives the reading challenge
   storyRead: string[];
   storySaved: string[];
@@ -19,6 +21,8 @@ interface Progress {
   quizWins: number;
 
   setBookmark: (surah: number, ayah: number) => void;
+  setLast: (surah: number, ayah: number) => void;
+  setWird: (days: number | null) => void;
   markSurahOpened: () => void;
   toggle: (list: "storyRead" | "storySaved" | "favorites", id: string) => void;
   countDhikr: (id: string, target: number) => number;
@@ -42,6 +46,8 @@ export const useProgress = create<Progress>()(
   persist(
     (set, get) => ({
       bookmark: null,
+      last: null,
+      wird: null,
       versesRead: {},
       storyRead: [],
       storySaved: [],
@@ -55,6 +61,8 @@ export const useProgress = create<Progress>()(
       quizWins: 0,
 
       setBookmark: (surah, ayah) => set({ bookmark: { surah, ayah } }),
+      setLast: (surah, ayah) => set({ last: { surah, ayah } }),
+      setWird: (days) => set({ wird: days ? { days, start: dayKey() } : null }),
       markSurahOpened: () => set((s) => ({ versesRead: { [dayKey()]: (s.versesRead[dayKey()] ?? 0) + 1 } })),
       toggle: (list, id) => set((s) => ({ [list]: flip(s[list], id) })),
       countDhikr: (id, target) => {
@@ -68,7 +76,7 @@ export const useProgress = create<Progress>()(
       },
       resetDhikr: (id) => set((s) => ({ counts: { ...s.counts, byId: { ...s.counts.byId, [id]: 0 } } })),
       toggleJuz: (n) => set((s) => ({ khatma: flip(s.khatma, n) })),
-      newKhatma: () => set((s) => (s.khatma.length === 30 ? { khatma: [], khatmasDone: s.khatmasDone + 1 } : s)),
+      newKhatma: () => set((s) => (s.khatma.length === 30 ? { khatma: [], khatmasDone: s.khatmasDone + 1, wird: s.wird && { ...s.wird, start: dayKey() } } : s)),
       tapTasbeeh: () => set((s) => ({
         tasbeeh: { ...s.tasbeeh, count: s.tasbeeh.count + 1, total: s.tasbeeh.total + 1 },
         stats: bump(s.stats, 1, 0),
@@ -80,6 +88,12 @@ export const useProgress = create<Progress>()(
     { name: "hg-progress" },
   ),
 );
+
+/** How many juz the plan expects by the end of today. */
+export function wirdTarget(wird: { days: number; start: string }, today = dayKey()): number {
+  const day = Math.floor((Date.parse(today) - Date.parse(wird.start)) / 86400000) + 1;
+  return Math.min(30, Math.max(1, Math.ceil((day * 30) / wird.days)));
+}
 
 /** Consecutive days with at least one dhikr, ending today (or yesterday if today has none yet). */
 export function streak(stats: Record<string, DayStats>, today = new Date()): number {

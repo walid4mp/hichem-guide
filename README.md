@@ -15,7 +15,7 @@ With no `.env`, the app runs in **local demo mode**: Profile and `/admin` offer 
 
 ## Connect Supabase
 
-1. Create a Supabase project. Run all three files in `supabase/migrations/` in order, in the SQL Editor (or `supabase db push`). They are safe to run again.
+1. Create a Supabase project. Run all four files in `supabase/migrations/` in order, in the SQL Editor (or `supabase db push`). They are safe to run again.
 2. Copy `.env.example` to `.env` and fill in the project URL and publishable key. Set the same two variables on your host. Never use the secret or service-role key here.
 3. In Google Cloud, create an OAuth web client whose redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`. Enter its ID and secret in Supabase under Authentication → Providers → Google.
 4. In Supabase under Authentication → URL Configuration, set your site URL and add `<your-site>/profile` and `http://localhost:5173/profile` as redirect URLs.
@@ -26,13 +26,16 @@ With no `.env`, the app runs in **local demo mode**: Profile and `/admin` offer 
 update public.profiles set role = 'admin' where email = 'the-admin@example.com';
 ```
 
-## Hadith review and audit log
+## Admin control plane
 
-`20261225000000_hadith_audit.sql` adds the tables below. The app has no screens for them yet.
+`/admin` has seven tabs: overview and stars, hadith review, queues, additions and fixes, announcements, audit log, and service health.
 
-- `hadiths_content`: hadith texts with grade, Dorar review state and publish state. Visitors can read only published rows.
-- `admin_audit_logs`: who changed what and why. Entries cannot be edited or deleted through the API.
-- `admin_grant_stars(user, amount, reason)`: grants several stars at once. The reason is required and logged.
+- **Every change needs a reason and is logged.** Admins change content only through database functions (`admin_save_content`, `admin_rollback`, `admin_void_star`, `admin_close_report`, `admin_grant_stars`) that write `admin_audit_logs` in the same transaction. Direct writes to these tables are refused, admins included.
+- **Hadiths** move from draft to review to published. The database refuses to publish one without a grade, a book, a number and a Dorar check, and refuses "verified" without a dorar.net link. The app never sets that status by itself: a person does the check.
+- **Rollback** restores content as it was before a log entry. Undoing an addition hides it, because nothing is deleted.
+- **Stars** given by mistake are marked void with a reason. The person's count never goes down.
+- **Additions and fixes** (`content_overrides`) reach the app without a new release: a new reciter, a replacement audio address, a prayer correction for a city, or an extra daily challenge. To give a listed reciter without a source a mushaf, use the reciter's `id` from `src/data/reciters.ts` as the identifier.
+- **Announcements** have a start and an end, and disappear by themselves.
 
 ## Deploy
 
@@ -52,7 +55,7 @@ update public.profiles set role = 'admin' where email = 'the-admin@example.com';
 | Command | What it does |
 | --- | --- |
 | `npm run typecheck` | TypeScript |
-| `npm test` | Database security, prayer times, player and data tests |
+| `npm test` | Database security, admin rules, prayer times, player, backup and data tests |
 | `npm run verify:content` | Compares every bundled Quran quote with alquran.cloud and calls each outside service. Needs internet. |
 | `npm run seed:quiz` | Rebuilds the quiz SQL after editing `src/data/quiz.ts` |
 
@@ -62,9 +65,16 @@ Quran text, translations, tafsir, Bukhari, Muslim, Nawawi, recitations and praye
 
 The adhkar, stories, causes of revelation, fiqh, creed, quotes and quiz in `src/data/` are short texts written for this app with their references. **Have a qualified person review them, and their translations, before publishing.**
 
+## Offline
+
+The website keeps its own files for offline use through a service worker written at build time. Pages of Quran, tafsir, hadith and prayer times are kept once opened. Profile can download the whole Quran text, and any full surah can be downloaded from the reciter library.
+
 ## Known limits
 
-- The adhan alert plays only while the app is open.
+- The full adhan plays only while the app is open. The Android app can also show reminders when it is closed. They are planned for the next eight days each time the app opens.
+- Health checks run in the admin's browser when asked, not on a schedule.
+- Grades shown on the bundled adhkar come from `src/data/adhkar.ts`. None has been checked against Dorar yet, and the app says so.
+- Nine requested reciters have no known source on mp3quran.net. They are listed without a play button.
 - Text-to-speech uses the voices installed on the device. The app says so when there is none for the language.
 - Quiz questions ship with the app for practice mode, so a determined user could look up the answers. The limit is one star a day.
 
