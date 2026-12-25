@@ -15,17 +15,24 @@ With no `.env`, the app runs in **local demo mode**: Profile and `/admin` offer 
 
 ## Connect Supabase
 
-1. Create a Supabase project. Run both files in `supabase/migrations/` in order, in the SQL Editor (or `supabase db push`). They are safe to run again.
+1. Create a Supabase project. Run all three files in `supabase/migrations/` in order, in the SQL Editor (or `supabase db push`). They are safe to run again.
 2. Copy `.env.example` to `.env` and fill in the project URL and publishable key. Set the same two variables on your host. Never use the secret or service-role key here.
 3. In Google Cloud, create an OAuth web client whose redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`. Enter its ID and secret in Supabase under Authentication → Providers → Google.
 4. In Supabase under Authentication → URL Configuration, set your site URL and add `<your-site>/profile` and `http://localhost:5173/profile` as redirect URLs.
-5. Sign in to the app once with the account that should be the admin. Then run this in the SQL Editor:
+5. Under Authentication → Providers, turn the Email provider off. The app only uses Google, and this stops anyone registering someone else's address with a password.
+6. Sign in with Google as `mohammediibrahimhichem@gmail.com`. That account becomes admin by itself. For any other admin, let them sign in once, then run this in the SQL Editor:
 
 ```sql
 update public.profiles set role = 'admin' where email = 'the-admin@example.com';
 ```
 
-No address is an admin automatically, including the contact email on the About page.
+## Hadith review and audit log
+
+`20261225000000_hadith_audit.sql` adds the tables below. The app has no screens for them yet.
+
+- `hadiths_content`: hadith texts with grade, Dorar review state and publish state. Visitors can read only published rows.
+- `admin_audit_logs`: who changed what and why. Entries cannot be edited or deleted through the API.
+- `admin_grant_stars(user, amount, reason)`: grants several stars at once. The reason is required and logged.
 
 ## Deploy
 
@@ -35,7 +42,7 @@ No address is an admin automatically, including the contact email on the About p
 
 - A database trigger rejects any update that lowers `stars_count`, whoever sends it.
 - Users can edit only their name, picture and wilaya. `role`, `stars_count` and usage time are blocked by column permissions and by a second trigger.
-- Stars come only from `award_motivational_star` (admins) and `submit_daily_quiz` (graded in the database, one attempt a day, four correct answers needed).
+- Stars come only from `award_motivational_star` and `admin_grant_stars` (admins) and `submit_daily_quiz` (graded in the database, one attempt a day, four correct answers needed).
 - The app also ignores any late update that carries a lower number.
 
 `tests/migration.test.ts` runs the real migration in Postgres and checks each of these.
